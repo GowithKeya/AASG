@@ -8,7 +8,7 @@
 [![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://pydantic.dev)
 [![Tests](https://img.shields.io/badge/tests-26%20passing-10b981)](#running-the-tests)
 
-**Live demo:** [aasg.vercel.app](https://aasg.vercel.app) · [Quickstart](#quickstart) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [API](#rest-api) · [Limitations](#limitations)
+**Live demo:** [Agent Firewall showcase](https://aasg-agent-firewall.vercel.app/) (static overview; API and interactive console run locally) · [Quickstart](#quickstart) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [API](#rest-api) · [Limitations](#limitations)
 
 ---
 
