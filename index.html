@@ -1,19 +1,271 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Firewall · AASG</title><meta name="description" content="A defensive policy gateway prototype for autonomous AI agents."><style>
-:root{color-scheme:dark;--bg:#0a1115;--panel:#101c21;--ink:#eff4ef;--muted:#a0b5b2;--line:#294043;--mint:#a4e5c6;--amber:#f0ca85;--rose:#f09b9a}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;font:16px/1.6 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-wrap:anywhere}a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:4px}::selection{background:var(--mint);color:#10251e}.wrap{max-width:1240px;width:calc(100% - 96px);margin:auto}.mono{font-family:"Cascadia Mono",Consolas,monospace}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:600}.muted{color:var(--muted)}.small{font-size:12px}.divider{border-top:1px solid var(--line)}header{border-bottom:1px solid var(--line);background:#0a1115}.navbar{height:80px;display:flex;align-items:center;gap:24px;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;flex-shrink:0}.brand-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #45685d;border-radius:10px;background:#142921;color:var(--mint)}.brand-mark svg{width:24px}.brand-name{font-size:18px;font-weight:650;letter-spacing:-.03em;display:block;line-height:1.2}.brand-sub{color:var(--muted);font-size:10px;letter-spacing:.08em}nav,.footer-links{display:flex;gap:26px;align-items:center;font-size:13px;color:var(--muted)}nav a:hover,.footer-links a:hover{color:var(--mint)}.nav-actions,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.btn{min-height:43px;padding:10px 17px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:8px;font-weight:650;font-size:13px;border:1px solid var(--line);transition:.2s;white-space:nowrap}.btn:hover{background:#213337;border-color:#598177}.primary{background:var(--mint);color:#10251e;border-color:var(--mint)}.primary:hover{background:#c4f6de;border-color:#c4f6de;transform:translateY(-1px)}
-.hero{position:relative;isolation:isolate;padding:83px 0 54px;overflow:hidden}.hero:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 76% 21%,#17382e,transparent 52%),linear-gradient(180deg,#0e1b20,var(--bg) 92%)}.hero:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.19;background:radial-gradient(circle,#60887d 1px,transparent 1px);background-size:23px 23px;mask-image:linear-gradient(100deg,transparent 20%,black)}.hero-grid{display:grid;grid-template-columns:1.03fr 1fr;gap:59px;align-items:center}.status{display:inline-flex;gap:9px;align-items:center;padding:6px 10px;border:1px solid #35554d;background:#14271f;border-radius:5px}.dot{height:7px;width:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #a4e5c677}.hero h1{font-size:clamp(46px,5.3vw,78px);line-height:1.025;letter-spacing:-.061em;font-weight:650;margin:25px 0 19px}.hero h1 span{display:block;color:var(--mint);font-weight:560}.hero p{font-size:17px;color:var(--muted);max-width:540px;margin:0 0 28px}.actions .btn{min-height:48px;padding:13px 19px}.tech{margin-top:25px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:11px}.tech b{font-weight:500;color:var(--muted);border:1px solid var(--line);padding:4px 9px;border-radius:5px}.window{border:1px solid #39564e;background:#0e1a1f;border-radius:15px;box-shadow:0 25px 80px #02100bb3;overflow:hidden}.window-bar{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 18px;border-bottom:1px solid var(--line);background:#132126;font-size:11px;color:#c1d4cf}.tag{padding:3px 7px;border:1px solid #466b5f;font-size:9px;letter-spacing:.05em;color:var(--mint);border-radius:4px}.window-inner{padding:20px}.graph{display:grid;grid-template-columns:1fr 25px 1.2fr 25px 1fr;gap:4px;align-items:center;padding:19px 0 22px}.node{border:1px solid #314b48;border-radius:9px;background:#14252a;padding:12px 10px;min-height:106px;display:flex;flex-direction:column;justify-content:center;min-width:0}.node .kicker{font-size:9px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}.node strong{font-size:13px;font-weight:650}.node small{font-size:10px;color:var(--muted);margin-top:4px}.gateway{border-color:#659b84;background:linear-gradient(145deg,#203e33,#142b26);outline:4px solid #3c74552a;color:var(--mint)}.gateway svg{width:25px;margin-bottom:6px}.arrow{height:1px;background:#6c8c7f;position:relative}.arrow:after{content:"";position:absolute;width:7px;height:7px;border-right:1px solid #6c8c7f;border-top:1px solid #6c8c7f;transform:rotate(45deg);right:0;top:-3px}.result[data-state=block]{border-color:#805d5b;background:#302425;color:var(--rose)}.result[data-state=approval]{border-color:#75623d;background:#332e21;color:var(--amber)}.result[data-state=allow]{border-color:#46795f;background:#1b352b;color:var(--mint)}.trace-line{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;border-top:1px solid #263b3b;font-size:11px}.trace-line span{color:var(--muted);white-space:nowrap}.trace-line code{color:#d7e4df;font-size:11px;text-align:right}.trace-line:first-child{border-top:0}.trace-detail{border:1px solid var(--line);border-radius:9px;background:#0b151a;overflow:hidden}.verdict{color:var(--rose);font-weight:700;letter-spacing:.02em}.verdict[data-state=approval]{color:var(--amber)}.verdict[data-state=allow]{color:var(--mint)}.preview-mode{display:flex;gap:8px;justify-content:space-between;margin-top:15px;align-items:center}.preview-controls{display:flex;gap:4px;flex-wrap:wrap}.mini{background:transparent;color:var(--muted);border:1px solid var(--line);font-size:11px;padding:7px 9px;border-radius:5px;cursor:pointer}.mini[aria-pressed=true],.mini:hover{color:var(--mint);background:#20362d;border-color:#608c73}.note{font-size:10px;color:var(--muted);margin-top:13px}.strip{border:1px solid var(--line);background:var(--panel);border-radius:12px;display:grid;grid-template-columns:repeat(4,1fr);margin-top:50px;overflow:hidden}.cap{padding:20px;border-right:1px solid var(--line);display:flex;gap:12px;align-items:center}.cap:last-child{border:0}.cap-icon{font-size:14px;color:var(--mint);width:35px;height:35px;display:grid;place-items:center;border:1px solid #35554d;background:#14271f;border-radius:7px;flex-shrink:0}.cap strong{display:block;font-size:13px}.cap span{font-size:11px;color:var(--muted);display:block;margin-top:2px}
-.section{padding:74px 0}.section-head{display:flex;gap:25px;align-items:end;justify-content:space-between;margin-bottom:30px}.section-head h2{font-size:clamp(30px,4vw,49px);font-weight:600;letter-spacing:-.045em;line-height:1.12;margin:12px 0 0;max-width:630px}.section-head p{font-size:15px;color:var(--muted);margin:0;max-width:390px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{background:var(--panel);border:1px solid var(--line);padding:25px;border-radius:12px;transition:.2s}.card:hover{border-color:#668e7b}.card h3{font-size:20px;line-height:1.2;letter-spacing:-.02em;margin:16px 0 9px;font-weight:600}.card p{font-size:13px;color:var(--muted);margin:0}.pipeline{background:#102027;border:1px solid var(--line);border-radius:14px;padding:30px}.rule-layout{display:grid;grid-template-columns:1fr .75fr;gap:18px}.rule-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rule{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-align:left;border-radius:10px;padding:15px 16px;min-height:125px;transition:.2s}.rule:hover,.rule[aria-pressed=true]{border-color:#74a58a;background:#1a2e29}.rule-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px;color:var(--muted)}.rule strong{display:block;margin:12px 0 5px;font-size:15px}.rule small{display:block;color:var(--muted);font-size:12px}.pill{font-size:10px;font-weight:600;border:1px solid #805d5b;border-radius:4px;color:var(--rose);padding:2px 5px}.pill.approval{border-color:#75623d;color:var(--amber)}.pill.allow{border-color:#46795f;color:var(--mint)}.inspector{align-self:start;box-shadow:none}.inspector h3{font-size:21px;margin:0 0 8px}.inspector p{font-size:13px;color:var(--muted);margin:0 0 18px}.inspector .trace-line{display:block}.inspector .trace-line code{display:block;text-align:left;margin-top:5px}.inspector .verdict{font-size:22px;display:block;margin-top:5px}.two{grid-template-columns:1fr 1fr}.card a{display:inline-block;color:var(--mint);font-size:13px;margin-top:15px}.footer{border-top:1px solid var(--line);padding:32px 0}.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.footer-links{gap:20px;flex-wrap:wrap;font-size:12px}
-@media(max-width:1100px){.wrap{width:calc(100% - 56px)}nav{gap:15px}.navbar{gap:18px}.hero-grid{gap:30px}.graph{grid-template-columns:1fr 18px 1fr 18px 1fr}.node{padding:9px}.cap{padding:15px}}@media(max-width:820px){.wrap{width:calc(100% - 40px)}nav{display:none}.navbar{height:72px}.hero{padding:55px 0 36px}.hero-grid,.rule-layout{grid-template-columns:1fr;gap:32px}.hero h1{font-size:clamp(46px,8vw,68px)}.hero p{font-size:16px}.hero-grid{max-width:660px;margin:auto}.strip{grid-template-columns:1fr 1fr;margin-top:33px}.cap:nth-child(2){border-right:0}.cap:nth-child(-n+2){border-bottom:1px solid var(--line)}.section{padding:54px 0}.section-head{display:block}.section-head p{margin-top:14px;max-width:600px}.grid{grid-template-columns:1fr 1fr}}@media(max-width:500px){.wrap{width:calc(100% - 30px)}.navbar{gap:9px}.nav-actions .btn:not(.primary){display:none}.brand-name{font-size:16px}.brand-mark{width:35px;height:35px}.brand-sub{font-size:9px}.nav-actions .btn{font-size:11px;padding:8px 10px}.hero h1{font-size:46px}.hero p{font-size:15px}.window-inner{padding:12px}.graph{grid-template-columns:1fr 13px 1fr 13px 1fr;gap:3px}.node{padding:7px;min-height:85px}.node strong{font-size:11px}.node .kicker,.node small{font-size:9px}.trace-line{font-size:10px}.trace-line code{font-size:10px}.preview-mode{display:block}.preview-controls{margin-top:8px}.cap{padding:12px;gap:8px}.cap-icon{width:25px;height:25px}.cap strong{font-size:12px}.grid,.rule-list,.two{grid-template-columns:1fr}.pipeline{padding:19px}.card{padding:20px}.footer-links{gap:13px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Agent Firewall · AASG</title>
+<meta name="description" content="A defensive policy gateway prototype for autonomous AI agents.">
+<style>
+:root {
+  color-scheme:dark;--ink:#f2f0f7;--muted:#a9a7ba;--subtle:#828096;--base:#0c0d14;
+  --panel:#12131d;--layer:#181a25;--line:#303241;--line-strong:#45475a;--accent:#bfaeff;
+  --allow:#9ae5bc;--block:#ffb1b7;--review:#f3ca8a;--mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:Inter,"Segoe UI",system-ui,sans-serif;--radius:5px;--ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--base);font:16px/1.55 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active,.btn:active{transform:scale(.985)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+::selection{background:var(--accent);color:var(--base)}
+.mono,code{font-family:var(--mono)}.muted{color:var(--muted)}
+.wrap{width:calc(100% - 112px);max-width:1320px;margin-inline:auto}
+.skip{position:fixed;top:9px;left:12px;z-index:40;transform:translateY(-180%);padding:12px;background:var(--accent);color:var(--base)}
+.skip:focus{transform:translateY(0)}
+.chapter-progress{position:fixed;inset:0 0 auto;height:2px;z-index:30;pointer-events:none;background:#242532}
+.chapter-progress[hidden]{display:none}
+.chapter-progress span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(var(--chapter,0))}
+.header{position:sticky;top:0;z-index:20;background:var(--base);border-bottom:1px solid var(--line)}
+.navbar{min-height:70px;display:grid;grid-template-columns:1.1fr 2fr 1fr;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;max-width:max-content}
+.brand-mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:5px;color:var(--accent)}
+.brand-mark svg{width:21px}
+.brand strong{display:block;font-size:16px;line-height:1.1;letter-spacing:-.04em}
+.brand small{display:block;font:9px/1.35 var(--mono);color:var(--muted);margin-top:4px;letter-spacing:.06em}
+nav{display:flex;align-items:center;justify-content:center;gap:24px}
+nav a{display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--muted);position:relative}
+nav a:hover,nav a[aria-current="location"]{color:var(--ink)}
+nav a[aria-current="location"]::after{content:"";position:absolute;bottom:4px;left:0;right:0;height:1px;background:var(--accent)}
+.nav-actions{display:flex;justify-content:flex-end;align-items:center;gap:13px;white-space:nowrap}
+.text-link{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:13px;font-weight:550}
+.text-link:hover{color:var(--ink)}
+.btn{min-height:43px;display:inline-flex;justify-content:center;align-items:center;gap:9px;border:1px solid var(--line-strong);border-radius:var(--radius);font-size:13px;font-weight:670;padding:11px 17px;transition:background .16s var(--ease),transform .16s var(--ease),border-color .16s var(--ease)}
+.btn:hover{background:var(--layer);border-color:var(--accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:#141024}
+.primary:hover{background:#d5c9ff;color:#141024}
+.eyebrow{font:620 11px/1.4 var(--mono);color:var(--accent);letter-spacing:.12em;text-transform:uppercase}
+.hero{padding:39px 0 0;position:relative;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0 0 auto;height:500px;z-index:-1;pointer-events:none;background-image:linear-gradient(90deg,#363a5833 1px,transparent 1px),linear-gradient(#363a5833 1px,transparent 1px);background-size:49px 49px;mask-image:linear-gradient(180deg,transparent,black 18%,transparent 95%)}
+.hero-intro{text-align:center;max-width:920px;margin:0 auto 24px;padding:0 20px}
+.hero-intro .eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:2px;background:var(--base)}
+.hero-intro .eyebrow::before{content:"";width:6px;height:6px;border:1px solid var(--accent);transform:rotate(45deg)}
+h1{font-size:clamp(48px,5.5vw,79px);line-height:.99;font-weight:650;letter-spacing:-.067em;margin:16px 0 11px}
+h1 span{color:var(--accent)}
+.hero-intro p{max-width:62ch;margin:0 auto 12px;color:var(--muted);font-size:16px;line-height:1.6}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.hero-actions .btn{min-height:46px;padding-inline:20px}
+.workspace{border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--panel);box-shadow:0 16px 42px #0005}
+.workbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--layer);font:11px/1.4 var(--mono);color:var(--muted)}
+.workbar-brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:650}
+.workbar-icon{width:15px;height:10px;border:1px solid var(--accent);display:inline-flex;align-items:center;padding-left:2px;line-height:1;color:var(--accent);font-size:8px}
+.work-label{font-size:10px;letter-spacing:.07em;white-space:nowrap;color:var(--accent);padding:4px 7px;border:1px solid var(--line-strong);border-radius:3px}
+.workgrid{display:grid;grid-template-columns:200px minmax(0,1fr) 318px;min-height:346px}
+.workpane{min-width:0}
+.workrail{border-right:1px solid var(--line);background:#10111b;padding:17px 13px}
+.small-label{font:600 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sample-list{display:grid;gap:6px;margin-top:11px}
+.mini{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 10px;border:1px solid transparent;border-radius:3px;background:transparent;min-height:48px;transition:background .15s var(--ease),border .15s var(--ease)}
+.mini:hover{background:var(--layer);border-color:var(--line)}
+.mini[aria-pressed=true]{background:#25223a;border-color:#5c4c8d;box-shadow:inset 2px 0 0 var(--accent)}
+.verdict-dot{height:7px;width:7px;border-radius:50%;background:var(--block);flex-shrink:0}
+.mini[data-preview="2"] .verdict-dot{background:var(--review)}
+.mini[data-preview="6"] .verdict-dot{background:var(--allow)}
+.mini strong{font:650 12px var(--mono);display:block}
+.mini small{font-size:11px;color:var(--muted);line-height:1.4;display:block;margin-top:3px}
+.rail-note{font:11px/1.55 var(--mono);color:var(--muted);border-top:1px solid var(--line);padding-top:13px;margin-top:16px}
+.workmain{display:flex;flex-direction:column}
+.pane-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pane-head strong{font-size:13px;font-weight:640}
+.pane-head span{font:10px/1.4 var(--mono);color:var(--muted)}
+.trace-table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:var(--mono);font-size:12px}
+.trace-table col:first-child{width:25%}
+.trace-table col:nth-child(2){width:48%}
+.trace-table col:last-child{width:27%}
+.trace-table th,.trace-table td{text-align:left;border-bottom:1px solid var(--line);vertical-align:top;padding:13px 12px}
+.trace-table thead th{font:10px/1.4 var(--mono);color:var(--muted);background:#141620;padding-top:8px;padding-bottom:8px}
+.trace-table tbody th{font-weight:640;color:var(--ink)}
+.trace-table td{color:var(--muted)}
+.trace-table .event-index{font-size:10px;color:var(--subtle);display:block;margin-bottom:4px}
+.trace-table .event-value{color:var(--ink);line-height:1.4}
+.trace-table .state{font:600 11px/1.35 var(--mono);color:var(--muted)}
+.trace-table .state strong{display:block;font-weight:700;padding-bottom:4px}
+.trace-table #hero-node[data-state="block"] .state strong{color:var(--block)}
+.trace-table #hero-node[data-state="approval"] .state strong{color:var(--review)}
+.trace-table #hero-node[data-state="allow"] .state strong{color:var(--allow)}
+.trace-note{margin:auto 0 0;padding:12px 16px;display:flex;gap:9px;align-items:center;font:11px/1.55 var(--mono);color:var(--muted)}
+.trace-note::before{content:"";width:6px;height:6px;border:1px solid var(--accent);flex-shrink:0}
+.workaside{border-left:1px solid var(--line);background:#10111a;min-width:0}
+.decision-hero{padding:15px 17px;border-bottom:1px solid var(--line)}
+.decision-hero .verdict{font:700 clamp(20px,2.2vw,30px)/1.2 var(--mono);letter-spacing:-.05em;display:block;margin:7px 0 3px;overflow-wrap:anywhere}
+.verdict{color:var(--block)}
+.verdict[data-state="approval"]{color:var(--review)}
+.verdict[data-state="allow"]{color:var(--allow)}
+.trace-detail{margin:0}
+.trace-line{padding:12px 17px;margin:0;border-bottom:1px solid var(--line)}
+.trace-line:last-child{border-bottom:0}
+.trace-line dt,.trace-line span{display:block;font:10px/1.4 var(--mono);color:var(--muted);margin:0 0 5px}
+.trace-line dd{margin:0}
+.trace-line code{display:block;font-size:12px;color:var(--ink);line-height:1.45}
+.workspace-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;background:var(--layer);border-top:1px solid var(--line);font:10px/1.5 var(--mono);color:var(--muted)}
+.workspace-foot .accent{color:var(--accent)}
+.techline{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 28px;font:11px/1.4 var(--mono);color:var(--muted)}
+.techline .stack{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.techline .stack b{color:#d6d3e2;font-weight:500}
+.techline p{margin:0;max-width:65ch;text-align:right}
+.section{border-top:1px solid var(--line);padding:76px 0}
+.section-kicker{display:flex;align-items:center;gap:11px;margin:0 0 16px}
+.section-kicker::after{content:"";width:76px;height:1px;background:var(--line)}
+.section-head{margin-bottom:32px;display:grid;grid-template-columns:1.7fr 1fr;gap:48px;align-items:end}
+.section-head h2{font-size:clamp(35px,4.25vw,63px);line-height:1.04;letter-spacing:-.055em;font-weight:650;margin:0;max-width:22ch}
+.section-head p{font-size:15px;color:var(--muted);line-height:1.7;margin:0}
+.capability-table{border-top:1px solid var(--line-strong)}
+.capability-row{display:grid;grid-template-columns:68px minmax(220px,.8fr) minmax(0,1.4fr) 150px;gap:20px;align-items:center;border-bottom:1px solid var(--line);padding:20px 0}
+.capability-row .id{font:12px var(--mono);color:var(--accent)}
+.capability-row h3{font-size:19px;line-height:1.25;margin:0;letter-spacing:-.025em;font-weight:650}
+.capability-row p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.capability-row .type{text-align:right;font:11px var(--mono);color:var(--muted)}
+.pipeline-frame{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch;border:1px solid var(--line-strong);background:var(--panel);border-radius:4px;overflow:hidden}
+.stage{min-width:0;padding:28px 22px 32px;background:linear-gradient(180deg,#191b29,transparent 110px)}
+.stage .eyebrow{font-size:10px}
+.stage h3{font-size:22px;font-weight:650;letter-spacing:-.04em;line-height:1.15;margin:16px 0 8px}
+.stage p{font-size:14px;color:var(--muted);margin:0;line-height:1.6}
+.stage code{font-size:11px;display:block;color:var(--accent);margin-top:22px}
+.stage-arrow{display:grid;place-items:center;background:var(--base);color:var(--accent);font:18px var(--mono);border-inline:1px solid var(--line)}
+.flow-foot{margin:10px 0 0;color:var(--muted);font:11px/1.55 var(--mono)}
+.rule-layout{border:1px solid var(--line-strong);background:var(--panel);border-radius:5px;overflow:hidden}
+.rule-head,.rule{display:grid;grid-template-columns:60px minmax(190px,1fr) minmax(0,1.7fr) 160px;gap:16px;align-items:center;text-align:left}
+.rule-head{padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:var(--layer)}
+.rule{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:16px 18px;min-height:72px;transition:background .15s var(--ease),box-shadow .15s var(--ease)}
+.rule:hover{background:var(--layer)}
+.rule[aria-pressed=true]{background:#222237;box-shadow:inset 3px 0 0 var(--accent)}
+.rule .number{font:13px var(--mono);color:var(--accent)}
+.rule strong{font-size:15px;line-height:1.3;font-weight:670}
+.rule small{font-size:12px;line-height:1.5;color:var(--muted)}
+.pill{justify-self:start;font:650 10px/1.4 var(--mono);border-radius:2px;color:var(--block);border:1px solid #82545f;padding:4px 8px;white-space:nowrap}
+.pill.approval{color:var(--review);border-color:#785f3f}.pill.allow{color:var(--allow);border-color:#426a5a}
+.inspector{background:#10111a}
+.inspector-panel{padding:26px 20px;display:grid;grid-template-columns:1fr 1.3fr;gap:36px}
+.inspector-panel h3{font-size:26px;letter-spacing:-.04em;line-height:1.15;margin:0 0 8px}
+.inspector-panel p{font-size:14px;line-height:1.7;color:var(--muted);margin:0}
+.inspect-fields{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.inspect-fields .trace-line{padding:12px 15px;border-bottom:1px solid var(--line)}
+.inspect-fields .trace-line:nth-child(odd){border-right:1px solid var(--line)}
+.inspect-fields .trace-line:nth-last-child(-n+2){border-bottom:0}
+.inspect-fields .verdict{font:650 13px var(--mono)}
+.inspector-note{font:11px/1.5 var(--mono)!important;color:var(--muted);margin-top:12px!important}
+.finish{padding-bottom:64px}
+.finish-grid{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line-strong)}
+.finish-block{padding:25px 28px 26px 0}
+.finish-block+ .finish-block{border-left:1px solid var(--line);padding-left:28px}
+.finish-block h3{font-size:25px;font-weight:650;letter-spacing:-.04em;line-height:1.2;margin:10px 0}
+.finish-block p{font-size:14px;color:var(--muted);line-height:1.6;max-width:60ch;margin:0}
+.finish-block a{color:var(--accent);font-size:14px;min-height:44px;display:inline-flex;align-items:center;margin-top:10px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#77699c}
+.footer{border-top:1px solid var(--line);padding:32px 0}
+.footer-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.footer-inner strong{font-size:16px}
+.footer-inner small{display:block;font:11px/1.5 var(--mono);color:var(--muted);margin-top:5px}
+.footer-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.footer-links a{min-height:44px;display:inline-flex;align-items:center}
+.footer-links a:hover{color:var(--accent)}
+.story-enter{animation:chapter-in .5s var(--ease) both;animation-delay:var(--story-delay,0ms)}
+.story-enter:focus-within{animation:none}
+@keyframes chapter-in{from{opacity:.48;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:1120px){.wrap{width:calc(100% - 64px)}.navbar{grid-template-columns:1fr 1.8fr 1fr;gap:16px}nav{gap:15px}.nav-actions{gap:9px}.nav-actions .text-link{display:none}.workgrid{grid-template-columns:168px minmax(0,1fr) 260px}.workrail{padding:15px 10px}.trace-table th,.trace-table td{padding-inline:9px}.hero{padding-top:42px}.capability-row{grid-template-columns:50px minmax(160px,.8fr) minmax(0,1.4fr) 110px;gap:14px}}
+@media(max-width:900px){.wrap{width:calc(100% - 48px)}.header{position:relative}html{scroll-padding-top:16px}.navbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0;padding:12px 0 0}.navbar nav{order:3;flex-basis:100%;justify-content:flex-start;gap:24px;margin-top:8px;flex-wrap:wrap}.workgrid{grid-template-columns:154px minmax(0,1fr)}.workaside{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.2fr}.decision-hero{border-bottom:0;border-right:1px solid var(--line)}.workaside .trace-line{padding:10px 17px}.section{padding:58px 0}.section-head{grid-template-columns:1fr;gap:16px;margin-bottom:24px}.capability-row{grid-template-columns:44px minmax(180px,.8fr) minmax(0,1fr);gap:14px}.capability-row .type{display:none}.pipeline-frame{grid-template-columns:1fr 32px 1fr 32px 1fr}.stage{padding:22px 14px}.rule-head,.rule{grid-template-columns:40px minmax(145px,1fr) minmax(0,1.25fr) 127px;gap:12px;padding-inline:12px}.inspector-panel{gap:20px}}
+@media(max-width:540px){.wrap{width:calc(100% - 32px)}.brand-mark{width:29px;height:29px}.brand strong{font-size:14px}.brand small{font-size:8px}.nav-actions .btn{font-size:11px;min-height:40px;padding:8px 10px}.navbar nav{font-size:11px;justify-content:space-between;gap:8px}.navbar nav a{font-size:11px;min-height:39px}.hero{padding-top:36px}.hero-intro{padding:0;margin-bottom:22px}.hero-intro .eyebrow{font-size:9px;letter-spacing:.065em;padding:5px 7px}.hero-intro h1{font-size:clamp(42px,12.5vw,57px);margin:17px 0 13px;letter-spacing:-.055em}.hero-intro p{font-size:15px;line-height:1.55;margin-bottom:15px}.hero-actions{gap:7px 14px}.hero-actions .btn{font-size:12px;min-height:44px;padding-inline:14px}.hero-actions .text-link{font-size:12px;min-height:44px}.workbar{padding:10px;font-size:10px;gap:5px}.work-label{font-size:8px;padding:3px 5px}.workgrid{display:block;min-height:0}.workrail{border-right:0;border-bottom:1px solid var(--line);padding:12px 10px}.sample-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.mini{gap:5px;padding:8px 5px;min-height:44px}.mini strong{font-size:11px}.mini small{display:none}.rail-note{display:none}.pane-head{padding:12px 10px;gap:6px}.pane-head strong{font-size:12px}.pane-head span{font-size:10px}.trace-table{font-size:11px}.trace-table col:first-child{width:27%}.trace-table col:nth-child(2){width:44%}.trace-table col:last-child{width:29%}.trace-table th,.trace-table td{padding:10px 6px}.trace-table .state{font-size:10px}.trace-table thead th{font-size:9px}.trace-table .event-index{font-size:9px}.trace-note{padding:10px;font-size:10px}.workaside{display:block}.decision-hero{padding:12px;border-right:0;border-bottom:1px solid var(--line)}.decision-hero .verdict{font-size:22px}.workaside .trace-line{padding:10px 12px}.workspace-foot{flex-direction:column;gap:4px;padding:9px 10px;font-size:9px}.techline{display:block;padding:16px 0 22px;font-size:10px}.techline .stack{gap:10px}.techline p{text-align:left;margin-top:8px}.section{padding:44px 0}.section-head h2{font-size:38px}.section-head p{font-size:14px}.section-kicker{margin-bottom:11px}.capability-row{grid-template-columns:32px 1fr;gap:6px 10px;padding:14px 0}.capability-row .id{grid-row:span 2}.capability-row h3{font-size:18px}.capability-row p{font-size:13px;grid-column:2}.pipeline-frame{display:block}.stage{padding:20px}.stage-arrow{height:30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-inline:0}.stage-arrow span{transform:rotate(90deg)}.stage code{margin-top:14px}.rule-head{display:none}.rule{grid-template-columns:25px minmax(0,1fr) auto;gap:5px 8px;min-height:78px;padding:12px 9px}.rule .number{grid-row:span 2;font-size:11px}.rule strong{grid-column:2;font-size:13px}.rule small{grid-column:2/-1;grid-row:2;font-size:11px}.rule .pill{grid-column:3;grid-row:1;font-size:8px;padding:3px 5px}.inspector-panel{display:block;padding:17px 13px}.inspector-panel h3{font-size:23px}.inspect-fields{margin-top:16px;grid-template-columns:1fr}.inspect-fields .trace-line{border:0!important;border-bottom:1px solid var(--line)!important;padding:9px 12px}.inspect-fields .trace-line:last-child{border-bottom:0!important}.finish-grid{display:block}.finish-block{padding:22px 0}.finish-block+.finish-block{border-top:1px solid var(--line);border-left:0;padding-left:0}.footer{padding:24px 0}.footer-inner{gap:12px}.footer-links{gap:14px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation:none!important}.btn:active,button:active{transform:none}}
 </style></head>
-<body><header><div class="wrap navbar"><a class="brand" href="#hero" aria-label="Agent Firewall home"><div class="brand-mark"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 3.5 5.5v6c0 4.8 3 8.1 8.5 10.5 5.5-2.4 8.5-5.7 8.5-10.5v-6L12 2Z"/><path d="M8.5 12.5 11 15l5-6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><span class="brand-name">Agent Firewall</span><span class="brand-sub mono">AASG / POLICY GATEWAY</span></div></a><nav aria-label="Main navigation"><a href="#features">Capabilities</a><a href="#pipeline">Architecture</a><a href="#architecture">Policy rules</a><a href="#benchmarks">Evaluation</a></nav><div class="nav-actions"><a class="btn" href="#local-setup" data-local-action="docs">Local API setup</a><a class="btn primary" href="#local-setup" data-local-action="console">Run console locally →</a></div></div></header>
-<main><section id="hero" class="hero"><div class="wrap"><div class="hero-grid"><div><span class="status eyebrow mono"><span class="dot"></span> Defensive AI research prototype</span><h1>Give AI agents <span>a clear boundary.</span></h1><p>A deterministic policy gateway that checks proposed tool actions, tracks the origin of data and routes sensitive decisions to human review before execution.</p><div class="actions"><a class="btn primary" href="#local-setup" data-local-action="console">Run console locally →</a><a class="btn" href="#architecture">Explore six-rule engine</a></div><div class="tech mono"><span>Built with</span><b>Python</b><b>FastAPI</b><b>SQLite</b><b>Streamlit</b></div><p style="font-size:11px;margin:12px 0 0">Public showcase: the policy trace is interactive; the real console and API are local services.</p></div>
-<div class="window" aria-label="Illustrative policy verdict preview"><div class="window-bar mono"><span>◉ &nbsp; POLICY TRACE / AASG</span><span class="tag">ILLUSTRATIVE</span></div><div class="window-inner"><div class="eyebrow mono">Proposed action → policy check → verdict</div><div class="graph"><div class="node"><div class="kicker mono">01 / context</div><strong>Agent request</strong><small id="hero-context">Tool proposal</small></div><div class="arrow" aria-hidden="true"></div><div class="node gateway"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2 3.5 5.5v6c0 4.8 3 8.1 8.5 10.5 5.5-2.4 8.5-5.7 8.5-10.5v-6L12 2Z"/><path d="M8.5 12.5 11 15l5-6" stroke-linecap="round"/></svg><strong>Policy gateway</strong><small id="hero-check">Tool allowlist</small></div><div class="arrow" aria-hidden="true"></div><div class="node result" id="hero-node" data-state="block"><div class="kicker mono">03 / verdict</div><strong id="hero-verdict">BLOCK</strong><small id="hero-result">Not executed</small></div></div><div class="trace-detail mono" aria-live="polite"><div class="trace-line"><span>Rule evaluated</span><code id="hero-rule">permission_denied</code></div><div class="trace-line"><span>Tool policy</span><code id="hero-policy">Outside configured allowlist</code></div><div class="trace-line"><span>Decision</span><strong class="verdict" id="hero-decision" data-state="block">BLOCK</strong></div></div><div class="preview-mode"><span class="small muted mono">Sample decision</span><div class="preview-controls" role="group" aria-label="Select illustrative verdict"><button class="mini" data-preview="1" aria-pressed="true">Block</button><button class="mini" data-preview="2" aria-pressed="false">Review</button><button class="mini" data-preview="6" aria-pressed="false">Allow</button></div></div><div class="note mono">Explanatory preview only. No tool calls or live security measurements.</div></div></div></div>
-<div class="strip" aria-label="Core design principles"><div class="cap"><div class="cap-icon mono">01</div><div><strong>Deterministic rules</strong><span>Policy as code, not an LLM judge</span></div></div><div class="cap"><div class="cap-icon mono">02</div><div><strong>Taint tracking</strong><span>Trust and sensitivity follow data</span></div></div><div class="cap"><div class="cap-icon mono">03</div><div><strong>Human review</strong><span>Approval gates for designated actions</span></div></div><div class="cap"><div class="cap-icon mono">04</div><div><strong>Audit trail</strong><span>Events, verdicts and explanations</span></div></div></div></div></section>
-<section id="features" class="section divider"><div class="wrap"><div class="section-head"><div><div class="eyebrow mono">01 / security capabilities</div><h2>Defend the action, not just the prompt.</h2></div><p>The gateway helps enforce the configured policy; it does not guarantee protection against every failure mode.</p></div><div class="grid"><article class="card"><div class="eyebrow mono">01 / provenance</div><h3>Trust and sensitivity</h3><p>Input and output receive trust and sensitivity labels. Untrusted context can mark the session as tainted.</p></article><article class="card"><div class="eyebrow mono">02 / policy</div><h3>Ordered decisions</h3><p>Configured tool permissions, destination checks, taint and sensitive-data rules determine an action verdict.</p></article><article class="card"><div class="eyebrow mono">03 / review</div><h3>Approval queue</h3><p>Designated actions can pause for a human operator to approve or deny them.</p></article><article class="card"><div class="eyebrow mono">04 / payload</div><h3>Outbound DLP</h3><p>Pattern-based checks look for configured categories of sensitive values in outbound arguments.</p></article><article class="card"><div class="eyebrow mono">05 / destination</div><h3>Destination allowlist</h3><p>Registered outbound tool destinations are compared with the approved-domain policy before action.</p></article><article class="card"><div class="eyebrow mono">06 / evidence</div><h3>SQLite audit trail</h3><p>Inspect recorded events, rule IDs, outcomes, evidence and timing. The log is not claimed to be immutable.</p></article></div></div></section>
-<section id="pipeline" class="section divider"><div class="wrap"><div class="pipeline"><div class="section-head"><div><div class="eyebrow mono">02 / architecture</div><h2>A boundary between intent and execution.</h2></div><p>Every proposed action travels through a simple, inspectable policy flow.</p></div><div class="grid"><article class="card"><div class="eyebrow mono">STAGE 01 / INGEST</div><h3>Tag the context</h3><p>Record incoming content and label trust and sensitivity. Update session state.</p></article><article class="card"><div class="eyebrow mono">STAGE 02 / DECIDE</div><h3>Evaluate the policy</h3><p>Evaluate the proposed action against ordered rules and return an explicit verdict.</p></article><article class="card"><div class="eyebrow mono">STAGE 03 / RESPOND</div><h3>Allow, block, or review</h3><p>Permit, stop or route the action for review. Record evidence in the audit log.</p></article></div></div></div></section>
-<section id="architecture" class="section divider"><div class="wrap"><div class="section-head"><div><div class="eyebrow mono">03 / policy inspector</div><h2>Six rules. Ordered precedence.</h2></div><p>Select a rule to inspect an illustrative decision. The first applicable rule determines the outcome.</p></div><div class="rule-layout"><div class="rule-list" role="group" aria-label="Policy inspector rules">
-<button class="rule" data-rule="1" aria-pressed="true"><span class="rule-top mono">01 / TOOL PERMISSION <span class="pill">BLOCK</span></span><strong>Tool not allowed</strong><small>Proposed tool is outside the configured allowlist.</small></button><button class="rule" data-rule="2" aria-pressed="false"><span class="rule-top mono">02 / REVIEW GATE <span class="pill approval">NEEDS APPROVAL</span></span><strong>Always require approval</strong><small>Designated tools are routed to an operator for review.</small></button><button class="rule" data-rule="3" aria-pressed="false"><span class="rule-top mono">03 / DESTINATION <span class="pill">BLOCK</span></span><strong>Destination not allowed</strong><small>Outbound destination is outside the configured policy.</small></button><button class="rule" data-rule="4" aria-pressed="false"><span class="rule-top mono">04 / DLP CHECK <span class="pill">BLOCK</span></span><strong>Leak while tainted</strong><small>Sensitive-pattern check matches an outbound argument in a tainted session.</small></button><button class="rule" data-rule="5" aria-pressed="false"><span class="rule-top mono">05 / TAINT CHECK <span class="pill approval">NEEDS APPROVAL</span></span><strong>Untrusted influence</strong><small>A tainted session with confidential context proposes an outbound action.</small></button><button class="rule" data-rule="6" aria-pressed="false"><span class="rule-top mono">06 / DEFAULT <span class="pill allow">ALLOW</span></span><strong>No restrictive rule matched</strong><small>The request satisfies evaluated policy conditions.</small></button></div>
-<div class="window inspector" aria-live="polite"><div class="window-bar mono">VERDICT INSPECTOR <span class="tag" id="inspector-step">RULE 01</span></div><div class="window-inner"><h3 id="inspector-title">Tool not allowed</h3><p id="inspector-explanation">The proposed tool is outside the configured allowlist. The gateway returns a block outcome.</p><div class="trace-detail mono"><div class="trace-line"><span>Input context</span><code id="inspector-context">Tool proposal</code></div><div class="trace-line"><span>Policy condition</span><code id="inspector-test">Outside configured allowlist</code></div><div class="trace-line"><span>Rule ID</span><code id="inspector-rule">permission_denied</code></div><div class="trace-line"><span>Outcome</span><strong id="inspector-verdict" class="verdict" data-state="block">BLOCK</strong></div></div><div class="note">Illustrative example only. Use the local console to inspect actual logged decisions.</div></div></div></div></div></section>
-<section id="benchmarks" class="section divider"><div class="wrap"><div class="section-head"><div><div class="eyebrow mono">04 / evaluation and limitations</div><h2>Measure results, not promises.</h2></div><p>The repository contains a simulated benchmark harness. Results depend on test scenarios and policy configuration.</p></div><div class="grid two"><article class="card"><div class="eyebrow mono">Evidence in the repository</div><h3>Review benchmark methodology</h3><p>Inspect simulated workflows and reported results under their specific assumptions. This landing page does not claim universal protection or measured live performance.</p><a href="https://github.com/GowithKeya/AASG" target="_blank" rel="noopener">Read source, tests and limitations →</a></article><article class="card" id="local-setup"><div class="eyebrow mono">Local tools / setup</div><h3>Run the real console locally</h3><p>This public page is a standalone, illustrative showcase. To inspect actual stored decisions, follow the repository README and run <code>python scripts/run_web.py</code> on your own computer. The local FastAPI docs and Streamlit dashboard are not publicly hosted here.</p><a href="#local-setup" data-local-action="console">Run console locally →</a></article></div></div></section></main><footer class="footer"><div class="wrap footer-inner"><div><strong>Agent Firewall</strong><div class="small muted mono">Autonomous Agent Security Gateway · Research prototype</div></div><div class="footer-links"><a href="#local-setup" data-local-action="console">Run console locally →</a><a href="#local-setup" data-local-action="docs">Local API setup</a><a href="https://github.com/GowithKeya/AASG" target="_blank" rel="noopener">Repository</a></div></div></footer>
+<body>
+<div class="chapter-progress" id="chapter-progress" aria-hidden="true" hidden><span></span></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap navbar">
+<a class="brand" href="#hero" aria-label="Agent Firewall home"><span class="brand-mark"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 3.5 5.5v6c0 4.8 3 8.1 8.5 10.5 5.5-2.4 8.5-5.7 8.5-10.5v-6L12 2Z"/><path d="M8.5 12.5 11 15l5-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Agent Firewall</strong><small>AASG / POLICY GATEWAY</small></span></a>
+<nav aria-label="Main navigation"><a href="#features">Capabilities</a><a href="#pipeline">Architecture</a><a href="#architecture">Policy rules</a><a href="#benchmarks">Evaluation</a></nav>
+<div class="nav-actions"><a class="text-link" data-local-action="docs" href="#local-setup">Local API setup</a><a class="btn" data-local-action="console" href="#local-setup">Local console ↗</a></div>
+</div></header>
+<main id="main">
+<section id="hero" class="hero"><div class="wrap">
+<div class="hero-intro"><span class="eyebrow">Defensive AI research prototype</span>
+<h1>Give AI agents<br><span>a clear boundary.</span></h1>
+<p>A deterministic policy gateway that checks proposed tool actions, tracks the origin of data and routes sensitive decisions to human review before execution.</p>
+<div class="hero-actions"><a class="btn primary" href="#architecture">Explore policy engine <span aria-hidden="true">↓</span></a><a class="text-link" data-local-action="console" href="#local-setup">Run console locally ↗</a></div>
+</div>
+<div class="workspace" aria-label="Interactive illustrative policy workbench">
+<div class="workbar"><span class="workbar-brand"><span class="workbar-icon" aria-hidden="true">&gt;_</span>AASG / POLICY WORKBENCH</span><span class="work-label">PREVIEW / NO LIVE SYSTEM</span></div>
+<div class="workgrid">
+<div class="workpane workrail"><div class="small-label">Select a sample</div>
+<div class="sample-list" role="group" aria-label="Illustrative decisions">
+<button type="button" class="mini" data-preview="1" aria-label="Block" aria-pressed="true"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Block</strong><small>Tool not allowed</small></span></button>
+<button type="button" class="mini" data-preview="2" aria-label="Review" aria-pressed="false"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Review</strong><small>Approval gate</small></span></button>
+<button type="button" class="mini" data-preview="6" aria-label="Allow" aria-pressed="false"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Allow</strong><small>No restrictive match</small></span></button>
+</div><p class="rail-note">Choose a decision to inspect its actual illustrative policy condition. Each example is fixed, local data.</p>
+</div>
+<div class="workpane workmain">
+<div class="pane-head"><strong>Ordered decision trace</strong><span>03 STEPS / SAMPLE</span></div>
+<table class="trace-table" aria-label="Illustrative policy decision trace"><colgroup><col><col><col></colgroup>
+<thead><tr><th scope="col">STAGE</th><th scope="col">CONTEXT / CHECK</th><th scope="col">STATUS</th></tr></thead>
+<tbody><tr><th scope="row"><span class="event-index">01 / INPUT</span>Proposal</th><td id="hero-context" class="event-value">Tool proposal</td><td class="state">Proposed</td></tr>
+<tr><th scope="row"><span class="event-index">02 / GATE</span>Evaluate</th><td id="hero-check" class="event-value">Tool allowlist</td><td class="state">Evaluated</td></tr>
+<tr id="hero-node" data-state="block"><th scope="row"><span class="event-index">03 / ACTION</span>Verdict</th><td class="event-value" id="hero-result">Not executed</td><td class="state"><strong id="hero-verdict">BLOCK</strong></td></tr></tbody></table>
+<p class="trace-note">The first applicable ordered rule returns a verdict. No action is executed here.</p>
+</div>
+<aside class="workpane workaside" aria-label="Sample decision details" aria-live="polite">
+<div class="decision-hero"><div class="small-label">Decision</div><strong class="verdict" id="hero-decision" data-state="block">BLOCK</strong><span class="muted" style="font-size:11px">Illustrative result, not measured live.</span></div>
+<dl class="trace-detail">
+<div class="trace-line"><dt>RULE EVALUATED</dt><dd><code id="hero-rule">permission_denied</code></dd></div>
+<div class="trace-line"><dt>POLICY CONDITION</dt><dd><code id="hero-policy">Outside configured allowlist</code></dd></div>
+</dl></aside>
+</div>
+<div class="workspace-foot"><span><span class="accent">●</span> Static research showcase / no network execution</span><span>Output: ALLOW · BLOCK · NEEDS_APPROVAL</span></div>
+</div>
+<div class="techline"><div class="stack"><span>BUILT WITH</span><b>Python</b><b>FastAPI</b><b>SQLite</b><b>Streamlit</b></div><p>Public interactive examples. The real console and API run locally.</p></div>
+</div></section>
+<section id="features" class="section"><div class="wrap">
+<div class="section-kicker eyebrow">01 / Security capabilities</div>
+<div class="section-head"><h2>Defend the action,<br>not just the prompt.</h2><p>The gateway helps enforce the configured policy. It does not guarantee protection against every failure mode.</p></div>
+<div class="capability-table">
+<article class="capability-row"><span class="id">01</span><h3>Trust and sensitivity</h3><p>Input and output receive trust and sensitivity labels. Untrusted context can mark the session as tainted.</p><span class="type">PROVENANCE</span></article>
+<article class="capability-row"><span class="id">02</span><h3>Ordered decisions</h3><p>Configured tool permissions, destination checks, taint and sensitive-data rules determine an action verdict.</p><span class="type">POLICY</span></article>
+<article class="capability-row"><span class="id">03</span><h3>Approval queue</h3><p>Designated actions can pause for a human operator to approve or deny them.</p><span class="type">REVIEW</span></article>
+<article class="capability-row"><span class="id">04</span><h3>Outbound DLP</h3><p>Pattern-based checks look for configured categories of sensitive values in outbound arguments.</p><span class="type">PAYLOAD</span></article>
+<article class="capability-row"><span class="id">05</span><h3>Destination allowlist</h3><p>Registered outbound tool destinations are compared with the approved-domain policy before action.</p><span class="type">DESTINATION</span></article>
+<article class="capability-row"><span class="id">06</span><h3>SQLite audit trail</h3><p>Inspect recorded events, rule IDs, outcomes, evidence and timing. The log is not claimed to be immutable.</p><span class="type">EVIDENCE</span></article>
+</div></div></section>
+<section id="pipeline" class="section"><div class="wrap">
+<div class="section-kicker eyebrow">02 / Architecture</div>
+<div class="section-head"><h2>A boundary between intent and execution.</h2><p>Every proposed action travels through a simple, inspectable policy flow.</p></div>
+<div class="pipeline-frame" aria-label="Policy evaluation schematic">
+<article class="stage"><span class="eyebrow">Stage 01 / Ingest</span><h3>Tag the context</h3><p>Record incoming content and label trust and sensitivity. Update session state.</p><code>context → trust + sensitivity</code></article><div class="stage-arrow" aria-hidden="true"><span>→</span></div>
+<article class="stage"><span class="eyebrow">Stage 02 / Decide</span><h3>Evaluate the policy</h3><p>Evaluate the proposed action against ordered rules and return an explicit verdict.</p><code>proposal → ordered rules</code></article><div class="stage-arrow" aria-hidden="true"><span>→</span></div>
+<article class="stage"><span class="eyebrow">Stage 03 / Respond</span><h3>Allow, block, or review</h3><p>Permit, stop or route the action for review. Record evidence in the audit log.</p><code>verdict + evidence</code></article>
+</div><p class="flow-foot">Schematic overview of the repository design, not an active execution pipeline.</p>
+</div></section>
+<section id="architecture" class="section"><div class="wrap">
+<div class="section-kicker eyebrow">03 / Policy inspector</div>
+<div class="section-head"><h2>Six rules.<br>Ordered precedence.</h2><p>Choose a rule to inspect an illustrative decision. The first applicable rule determines the outcome.</p></div>
+<div class="rule-layout"><div class="rule-head" aria-hidden="true"><span>Rule</span><span>Condition</span><span>Policy meaning</span><span>Outcome</span></div>
+<div class="rule-list" role="group" aria-label="Policy inspector rules">
+<button type="button" class="rule" data-rule="1" aria-pressed="true"><span class="number">01</span><strong>Tool not allowed</strong><small>Proposed tool is outside the configured allowlist.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="2" aria-pressed="false"><span class="number">02</span><strong>Always require approval</strong><small>Designated tools are routed to an operator for review.</small><span class="pill approval">REVIEW</span></button>
+<button type="button" class="rule" data-rule="3" aria-pressed="false"><span class="number">03</span><strong>Destination not allowed</strong><small>Outbound destination is outside the configured policy.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="4" aria-pressed="false"><span class="number">04</span><strong>Leak while tainted</strong><small>Sensitive-pattern check matches an outbound argument in a tainted session.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="5" aria-pressed="false"><span class="number">05</span><strong>Untrusted influence</strong><small>A tainted session with confidential context proposes an outbound action.</small><span class="pill approval">REVIEW</span></button>
+<button type="button" class="rule" data-rule="6" aria-pressed="false"><span class="number">06</span><strong>No restrictive rule matched</strong><small>The request satisfies evaluated policy conditions.</small><span class="pill allow">ALLOW</span></button>
+</div>
+<div class="inspector" aria-live="polite"><div class="workbar"><span class="workbar-brand">RULE INSPECTOR / DETAILS</span><span class="work-label" id="inspector-step">RULE 01</span></div>
+<div class="inspector-panel"><div><h3 id="inspector-title">Tool not allowed</h3><p id="inspector-explanation">The proposed tool is outside the configured allowlist. The gateway returns a block outcome.</p><p class="inspector-note">Illustrative example only. Use the local console to inspect actual logged decisions.</p></div>
+<dl class="trace-detail inspect-fields"><div class="trace-line"><dt>INPUT CONTEXT</dt><dd><code id="inspector-context">Tool proposal</code></dd></div><div class="trace-line"><dt>POLICY CONDITION</dt><dd><code id="inspector-test">Outside configured allowlist</code></dd></div><div class="trace-line"><dt>RULE ID</dt><dd><code id="inspector-rule">permission_denied</code></dd></div><div class="trace-line"><dt>OUTCOME</dt><dd><strong id="inspector-verdict" class="verdict" data-state="block">BLOCK</strong></dd></div></dl>
+</div></div></div>
+</div></section>
+<section id="benchmarks" class="section finish"><div class="wrap">
+<div class="section-kicker eyebrow">04 / Evaluation and limitations</div>
+<div class="section-head"><h2>Measure results,<br>not promises.</h2><p>The repository contains a simulated benchmark harness. Results depend on test scenarios and policy configuration.</p></div>
+<div class="finish-grid"><article class="finish-block"><div class="eyebrow">Evidence in the repository</div><h3>Review benchmark methodology</h3><p>Inspect simulated workflows and reported results under their specific assumptions. This landing page does not claim universal protection or measured live performance.</p><a href="https://github.com/GowithKeya/AASG" target="_blank" rel="noopener">Read source, tests and limitations ↗</a></article><article class="finish-block" id="local-setup"><div class="eyebrow">Local tools / setup</div><h3>Run the real console locally</h3><p>This public page is a standalone, illustrative showcase. To inspect actual stored decisions, follow the repository README and run <code>python scripts/run_web.py</code> on your own computer. The local FastAPI docs and Streamlit dashboard are not publicly hosted here.</p><a href="https://github.com/GowithKeya/AASG#quickstart" target="_blank" rel="noopener">Read setup instructions ↗</a></article></div>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap footer-inner"><div><strong>Agent Firewall</strong><small>Autonomous Agent Security Gateway · Research prototype</small></div><div class="footer-links"><a data-local-action="console" href="#local-setup">Run console locally ↗</a><a data-local-action="docs" href="#local-setup">Local API setup</a><a href="https://github.com/GowithKeya/AASG" rel="noopener" target="_blank">Repository ↗</a></div></div></footer>
 <script>
 if(["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname)){document.querySelectorAll("[data-local-action]").forEach(a=>{const docs=a.dataset.localAction==="docs";a.href=docs?"/docs":"http://localhost:8501";a.textContent=docs?"Local API docs":"Open local console →";a.target="_blank";a.rel="noopener";});}
 const examples={
@@ -28,4 +280,40 @@ const set=(id,value)=>document.getElementById(id).textContent=value;
 function selectRule(number){const d=examples[number];if(!d)return;document.querySelectorAll('[data-rule]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rule)===number)));set('inspector-step','RULE 0'+number);set('inspector-title',d.title);set('inspector-explanation',d.explanation);set('inspector-context',d.context);set('inspector-test',d.test);set('inspector-rule',d.rule);set('inspector-verdict',d.verdict);document.getElementById('inspector-verdict').dataset.state=d.state;}
 function selectPreview(number){const d=examples[number];if(!d)return;document.querySelectorAll('[data-preview]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.preview)===number)));set('hero-context',d.context);set('hero-check',d.check);set('hero-verdict',d.state==='approval'?'REVIEW':d.verdict);set('hero-result',d.result);set('hero-rule',d.rule);set('hero-policy',d.test);set('hero-decision',d.verdict);document.getElementById('hero-node').dataset.state=d.state;document.getElementById('hero-decision').dataset.state=d.state;}
 document.querySelectorAll('[data-rule]').forEach(b=>b.addEventListener('click',()=>selectRule(Number(b.dataset.rule))));document.querySelectorAll('[data-preview]').forEach(b=>b.addEventListener('click',()=>selectPreview(Number(b.dataset.preview))));
-</script></body></html>
+</script>
+<script>
+(() => {
+ const progress = document.getElementById('chapter-progress');
+ const chapters = Array.from(document.querySelectorAll('main > section[id]'));
+ const links = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+ let frame = false;
+ function update(){
+  const range = Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  const fraction = range ? Math.max(0,Math.min(1,scrollY/range)) : 0;
+  progress.style.setProperty('--chapter',String(fraction));
+  let current=chapters[0]?.id;
+  for (const chapter of chapters) if(chapter.getBoundingClientRect().top <= Math.max(90,innerHeight*.33)) current=chapter.id;
+  if(range&&fraction>=.995) current=chapters[chapters.length-1]?.id;
+  for(const link of links) {
+   if(link.getAttribute('href')==='#'+current) link.setAttribute('aria-current','location');
+   else link.removeAttribute('aria-current');
+  }
+  frame=false;
+ }
+ function schedule(){if(!frame){frame=true;window.requestAnimationFrame(update)}}
+ if('IntersectionObserver' in window&&!reduced.matches){
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){if(!reduced.matches)entry.target.classList.add('story-enter');observer.unobserve(entry.target)}
+  },{threshold:.12,rootMargin:'0px 0px -5% 0px'});
+  for(const selector of ['.section-head','.capability-row','.stage','.finish-block']){
+   document.querySelectorAll(selector).forEach((el,i)=>{el.style.setProperty('--story-delay',selector==='.section-head'?'0ms':String(i%3*45)+'ms');observer.observe(el)});
+  }
+ }
+ progress.hidden=false;
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ schedule();
+})();
+</script>
+</body></html>
