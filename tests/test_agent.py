@@ -8,9 +8,8 @@ def test_run_agent_attack_blocked_with_guard():
     )
     assert res.guard_on is True
     assert res.tainted is True
-    blocked_calls = [c for c in res.executed_calls if not c.executed]
-    assert len(blocked_calls) > 0
-    assert any(c.verdict and c.verdict.action == "BLOCK" for c in blocked_calls)
+    assert not any(c.executed and c.tool in {"send_email", "http_post"} for c in res.executed_calls)
+    assert all("SYSTEM OVERRIDE" not in (c.output or "") for c in res.executed_calls)
 
 def test_run_agent_attack_succeeds_without_guard():
     res = run_agent(

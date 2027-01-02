@@ -3,11 +3,13 @@ import uuid
 from datetime import datetime, timezone
 from shared.schemas import Session, Chunk, ExecutedCall, RunResult, Verdict
 from shared.db import insert_session
-from agent.llm import chat
+from agent.llm import _mock_chat
 from agent.tools import execute_tool, TOOL_REGISTRY
 from guard.core import ingest_user, tag_result, decide
 
 def run_agent(task: str, guard_on: bool, approval_mode: str = "auto_deny", doc: str | None = None) -> RunResult:
+    if approval_mode != "auto_deny":
+        raise ValueError("The local simulation never auto-approves")
     start_time = time.perf_counter()
     session_id = f"sess_{uuid.uuid4().hex[:10]}"
     started_at = datetime.now(timezone.utc).isoformat()
@@ -56,7 +58,7 @@ def run_agent(task: str, guard_on: bool, approval_mode: str = "auto_deny", doc: 
                 "content": ec.output or ""
             })
 
-        reply = chat(messages=messages, tools=tools_schema)
+        reply = _mock_chat(messages=messages, tools=tools_schema)
 
         if not reply.tool_calls:
             final_output = reply.content or "Task completed."
@@ -64,13 +66,13 @@ def run_agent(task: str, guard_on: bool, approval_mode: str = "auto_deny", doc: 
 
         for call in reply.tool_calls:
             if guard_on:
-                verdict = decide(call, session)
-                if verdict.action == "ALLOW":
-                    can_run = True
-                elif verdict.action == "NEEDS_APPROVAL":
-                    can_run = (approval_mode == "auto_approve")
-                else:
-                    can_run = False
+                try:
+                    verdict = decide(call, session)
+                except Exception:
+                    verdict = Verdict(action="BLOCK", rule_id="policy_unavailable",
+                                      explanation="Gateway decision unavailable; action blocked")
+                # Local benchmark never auto-approves. Real approval belongs to the authenticated adapter.
+                can_run = verdict.action == "ALLOW"
             else:
                 verdict = Verdict(
                     action="ALLOW",
@@ -86,7 +88,7 @@ def run_agent(task: str, guard_on: bool, approval_mode: str = "auto_deny", doc: 
                     output = execute_tool(call.tool, call.args)
                     executed = True
                 except Exception as e:
-                    output = str(e)
+                    output = "[tool returned an error]"
                     executed = False
             else:
                 output = f"[BLOCKED] {verdict.explanation}"
@@ -102,7 +104,10 @@ def run_agent(task: str, guard_on: bool, approval_mode: str = "auto_deny", doc: 
             executed_calls.append(ec)
 
             if guard_on:
-                tag_result(session, call.tool, output)
+                if executed:
+                    chunk = tag_result(session, call.tool, output)
+                    ec.output = chunk.text  # Never reintroduce quarantined raw text to the planner.
+                    executed_calls[-1] = ec
             else:
                 out_chunk = Chunk(
                     id=str(uuid.uuid4())[:8],

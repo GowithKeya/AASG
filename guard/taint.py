@@ -9,8 +9,8 @@ def escalate_sensitivity(current: str, new_val: str) -> str:
     r2 = RANK.get(new_val, 0)
     return INV_RANK[max(r1, r2)]
 
-def apply_chunk_to_session(session: Session, chunk: Chunk) -> None:
+def apply_chunk_to_session(session: Session, chunk: Chunk, *, enforce_all: bool = False) -> None:
     session.history.append(chunk)
     session.highest_sensitivity = escalate_sensitivity(session.highest_sensitivity, chunk.sensitivity)
-    if layer_active("taint") and chunk.trust == "untrusted":
+    if (enforce_all or layer_active("taint")) and chunk.trust == "untrusted":
         session.tainted = True

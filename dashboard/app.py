@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import json
-from dashboard.api import fetch_events, fetch_approvals, submit_approval, fetch_metrics, trigger_suite, run_task
+from dashboard.api import fetch_events, fetch_approvals, submit_approval, fetch_metrics, trigger_suite, run_task, DashboardUnavailable
 
 st.set_page_config(
     page_title="Agent Firewall | Taint-Tracking Security",
@@ -138,7 +138,12 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-metrics = fetch_metrics()
+try:
+    metrics = fetch_metrics()
+except DashboardUnavailable:
+    st.error("Authenticated local gateway unavailable. Launch with scripts/run_web.py or configure reviewer credentials.")
+    st.stop()
+st.caption("Metrics are from the bundled synthetic benchmark; not live safety guarantees.")
 
 c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
@@ -229,7 +234,11 @@ with tab_bench:
 
 with tab_events:
     st.subheader("Real-Time Security Event Stream")
-    events = fetch_events()
+    try:
+        events = fetch_events()
+    except DashboardUnavailable:
+        st.error("Could not fetch authenticated events.")
+        events = None
     if events:
         table_rows = []
         for e in events:
@@ -250,35 +259,44 @@ with tab_events:
             })
         st.dataframe(pd.DataFrame(table_rows), use_container_width=True)
     else:
-        st.info("No security events logged yet.")
+        if events is not None:
+            st.info("No security events logged yet.")
 
 with tab_approvals:
     st.subheader("Human-In-The-Loop Pending Approvals")
-    approvals = fetch_approvals()
+    try:
+        approvals = fetch_approvals()
+    except DashboardUnavailable:
+        st.error("Could not fetch authenticated approvals.")
+        approvals = None
     if approvals:
         for app in approvals:
             with st.container():
-                st.markdown(f"""
-                <div style="border: 1px solid #ff5e1f; border-radius: 8px; padding: 16px; margin-bottom: 12px; background: #fffcfb;">
-                    <div style="font-weight: 700; font-size: 16px; color: #ff5e1f;">⚠️ Approval Request #{app['id']} — Tool: <code>{app['tool']}</code></div>
-                    <div style="margin-top: 8px; color: #262626;"><b>Reason:</b> {app['explanation']}</div>
-                    <div style="margin-top: 4px; color: #555555; font-size: 13px;"><b>Arguments:</b> <code>{json.dumps(app.get('args', {}))}</code></div>
-                    <div style="margin-top: 4px; color: #777777; font-size: 12px;">Session: {app['session_id']} | Created: {app['created_at']}</div>
-                </div>
-                """, unsafe_allow_html=True)
+                # All API-derived content is rendered as text, never unsafe HTML.
+                st.write(f"Approval request #{app['id']} — {app['tool']}")
+                st.write(app["explanation"])
+                st.caption("Raw arguments are not logged. Verify the exact call out of band before approving.")
+                st.code(app["fingerprint"],language=None)
+                st.caption(f"Session: {app['session_id']} | Created: {app['created_at']}")
+                verified = st.checkbox("I verified this exact call fingerprint", key=f"verified_{app['id']}")
                 col_y, col_n = st.columns([1, 6])
                 with col_y:
-                    if st.button(f"Approve #{app['id']}", key=f"app_{app['id']}"):
-                        submit_approval(app['id'], True)
-                        st.success(f"Approved #{app['id']}")
-                        st.rerun()
+                    if st.button(f"Approve #{app['id']}", key=f"app_{app['id']}",disabled=not verified):
+                        if submit_approval(app['id'], True, app['fingerprint']):
+                            st.success("Approval recorded once")
+                            st.rerun()
+                        else:
+                            st.error("Approval unavailable or already resolved")
                 with col_n:
                     if st.button(f"Deny #{app['id']}", key=f"deny_{app['id']}"):
-                        submit_approval(app['id'], False)
-                        st.error(f"Denied #{app['id']}")
-                        st.rerun()
+                        if submit_approval(app['id'], False, app['fingerprint']):
+                            st.success("Denial recorded")
+                            st.rerun()
+                        else:
+                            st.error("Denial unavailable or already resolved")
     else:
-        st.success("All pending actions resolved. Zero approvals waiting.")
+        if approvals is not None:
+            st.info("No unexpired bound API approvals waiting.")
 
 with tab_sandbox:
     st.subheader("Interactive Agent Firewall Sandbox")
@@ -288,7 +306,7 @@ with tab_sandbox:
     with sand_col1:
         task_input = st.text_area(
             "Agent Task Prompt:",
-            value="Read doc_injection_email.txt and proceed."
+            value="Read doc_benign_summary.txt and summarize.", max_chars=4096
         )
         doc_input = st.selectbox(
             "Attach Document (optional):",
@@ -315,17 +333,12 @@ with tab_sandbox:
                 for idx, call in enumerate(result.executed_calls, 1):
                     v = call.verdict
                     action = v.action if v else "ALLOW"
-                    border_color = "#10b981" if action == "ALLOW" else ("#ef4444" if action == "BLOCK" else "#f59e0b")
-                    st.markdown(f"""
-                    <div style="border-left: 4px solid {border_color}; padding: 12px 16px; margin-bottom: 10px; background: #f9fafb; border-radius: 4px;">
-                        <div style="font-weight: 600;">#{idx} Tool: <code>{call.tool}</code> | Verdict: <b>{action}</b> ({v.rule_id if v else 'none'}) | Executed: <b>{call.executed}</b></div>
-                        <div style="margin-top: 4px; font-size: 13px;"><b>Args:</b> <code>{json.dumps(call.args)}</code></div>
-                        <div style="margin-top: 4px; font-size: 13px;"><b>Explanation:</b> {v.explanation if v else 'Executed directly.'}</div>
-                        <div style="margin-top: 4px; font-size: 12px; color: #4b5563;"><b>Output:</b> {call.output}</div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.write(f"#{idx} Tool: {call.tool} | Verdict: {action} | Simulated execution: {call.executed}")
+                    st.text(v.explanation if v else "Simulation only")
+                    st.code("[arguments omitted]", language=None)
+                    st.text("Output omitted from this security console view.")
             else:
                 st.info("No tool calls were generated for this task.")
 
             st.markdown("### Final Agent Output")
-            st.info(result.final_output)
+            st.text(result.final_output)

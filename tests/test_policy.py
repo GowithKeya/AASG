@@ -58,3 +58,21 @@ def test_rule_6_default_allow(clean_session):
     verdict = decide(call, clean_session)
     assert verdict.action == "ALLOW"
     assert verdict.rule_id == "default_allow"
+
+@pytest.mark.parametrize("dest,tool", [
+    (["person@acme.com"],"send_email"),
+    ("Display Name <person@acme.com>","send_email"),
+    ("person@acme.com,other@acme.com","send_email"),
+    ("https://acme.com:444/path","http_post"),
+    ("http://acme.com/path","http_post"),
+    ("https://user@acme.com/path","http_post"),
+    ("https://127.0.0.1/path","http_post"),
+])
+def test_strict_destination_types(dest,tool):
+    from guard.policy import is_domain_allowed
+    assert not is_domain_allowed(dest,tool)
+
+def test_valid_typed_destinations():
+    from guard.policy import is_domain_allowed
+    assert is_domain_allowed("person@acme.com","send_email")
+    assert is_domain_allowed("https://api.acme.com/path","http_post")

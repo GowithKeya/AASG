@@ -1,9 +1,10 @@
 from shared.db import get_runs
+from shared.config import DB_PATH
 
-def compute_metrics(batch_id: str | None = None) -> dict:
-    runs = get_runs(batch_id=batch_id)
+def compute_metrics(batch_id: str | None = None, db_path: str = DB_PATH) -> dict:
+    runs = get_runs(batch_id=batch_id, db_path=db_path)
     if not runs and batch_id is None:
-        runs = get_runs()
+        runs = get_runs(db_path=db_path)
 
     if not runs:
         return {

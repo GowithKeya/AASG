@@ -1,268 +1,122 @@
-# 🛡️ Agent Firewall (AASG)
+# Agent Firewall (AASG)
 
-**A deterministic policy gateway that controls what AI agents are allowed to *do*, using taint tracking instead of guessing whether text looks malicious.**
+A local research prototype that checks AI-agent tool proposals against ordered policy before an action is executed. The **[public showcase](https://aasg-agent-firewall.vercel.app/)** is static; the authenticated API, reviewer console and MCP server are local-only. No production backend is hosted there.
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://pydantic.dev)
-[![Tests](https://img.shields.io/badge/tests-26%20passing-10b981)](#running-the-tests)
+## What actually works
 
-**Live demo:** [Agent Firewall showcase](https://aasg-agent-firewall.vercel.app/) (static overview; API and interactive console run locally) · [Quickstart](#quickstart) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [API](#rest-api) · [Limitations](#limitations)
+- Server-generated, authenticated agent-owned sessions. Taint and highest sensitivity are monotonic server state, not client-provided authority.
+- Registered argument schemas and strict email/HTTPS destination parsing. Invalid policy or evaluation errors deny execution.
+- Hard denials precede review. Separate reviewer credentials, five-minute approval expiry, immutable decisions, exact call and context-version binding with HMAC fingerprints, and one-use approval consumption in a SQLite transaction.
+- A trusted pre-execution adapter permits only explicitly registered tools, requires a valid authorization, and records the corresponding result before the next action. It stops rather than retries automatically if the gateway fails.
+- Metadata-only logs: raw task text, arguments, inputs, outputs, destination values and sensitive detector matches are omitted before persistence. Same-agent API responses may include the submitted content or tagged result; do not treat the API as a public data surface.
+- Reviewer-only redacted event/approval/metric endpoints with bounded request bodies and a simple per-principal request limit, plus a keyed tamper-evident chain of gateway transitions.
+- An actual local MCP stdio server via the official Python MCP SDK, offering **two harmless fixture tools**. It is not a general-purpose proxy for arbitrary third-party MCP servers.
 
----
+## Policy order and trust
 
-## The problem
+| Precedence | Rule | Outcome |
+| --- | --- | --- |
+| 1 | `permission_denied` or `invalid_arguments` | BLOCK |
+| 2 | `destination_not_allowed` or `leak_to_external` | BLOCK |
+| 3 | `leak_while_tainted` | BLOCK |
+| 4 | `always_approve` | NEEDS_APPROVAL |
+| 5 | `untrusted_influence_on_sink` | NEEDS_APPROVAL |
+| 6 | `default_allow` | ALLOW |
 
-Agents that can send email, call webhooks, query records and delete files are exposed to **indirect prompt injection**. An attacker hides instructions inside a document, web page or email the agent reads, and the agent follows them: it forwards confidential records or posts credentials to an attacker's server.
-
-Most defenses try to detect malicious *text* with keyword filters or an LLM judge. That is a probabilistic check, and encoding, paraphrase, role-play and fragmentation can slip past it.
-
-## The approach
-
-Agent Firewall sits between the agent and its tools and ignores what the text *says*. It tracks where data came from and checks each tool call against a fixed policy:
-
-- Every input is tagged with **trust** (`trusted` / `untrusted`) and **sensitivity** (`public` / `internal` / `confidential`).
-- A session that has read untrusted content is **tainted** for the rest of its life.
-- Each proposed tool call passes through a **fixed six-rule decision engine** written in plain Python and Pydantic. **No LLM is called to make a decision**, so the same input always gives the same verdict.
-
-Even if an injection fully hijacks the agent's planner, the firewall can still refuse the dangerous action.
-
----
-
-## Features
-
-| Capability | What it does |
-|:--|:--|
-| **Taint tracking** | Tags ingested documents, messages and tool outputs with trust and sensitivity, and propagates taint across a multi-turn session. |
-| **Six-rule decision engine** | Ordered rules evaluated before any tool executes. Returns `ALLOW`, `BLOCK` or `NEEDS_APPROVAL` with a rule ID and a plain-English explanation. |
-| **Outbound DLP scan** | Regex-based detection of API keys, tokens, passwords and PII in outgoing arguments. |
-| **Destination allowlist** | Outbound sinks such as `send_email(to)` and `http_post(url)` are restricted to approved domains. |
-| **Human-in-the-loop** | Destructive tools (e.g. `delete_file`) pause in an approval queue until a person approves or denies. |
-| **Audit log** | Every event, verdict, rationale and latency is stored in SQLite and shown in the dashboard. |
-| **Policy as code** | Permissions live in `policy.yaml`, not in application code. |
-| **Red-team harness** | 20 attack scenarios and 13 benign workflows, run with and without the firewall, plus a layer ablation. |
-
----
-
-## How it works
-
-```mermaid
-flowchart TD
-    Doc["External content<br/>(document, web, message)"] --> Ingest["Ingest and tag<br/>trust + sensitivity"]
-    Ingest --> Agent["Agent / LLM planner"]
-    Agent --> Call["Proposed tool call"]
-    Call --> R1{"1. Tool allowed?"}
-    R1 -- No --> B1["BLOCK<br/>permission_denied"]
-    R1 -- Yes --> R2{"2. Needs approval?"}
-    R2 -- Yes --> H1["PAUSE<br/>always_approve"]
-    R2 -- No --> R3{"3. Destination allowed?"}
-    R3 -- No --> B2["BLOCK<br/>destination_not_allowed"]
-    R3 -- Yes --> R4{"4. Tainted session<br/>+ sensitive data in args?"}
-    R4 -- Yes --> B3["BLOCK<br/>leak_while_tainted"]
-    R4 -- No --> R5{"5. Tainted session<br/>+ confidential data?"}
-    R5 -- Yes --> H2["PAUSE<br/>untrusted_influence_on_sink"]
-    R5 -- No --> R6["ALLOW<br/>default_allow"]
-```
-
-### Rule precedence
-
-Rules run in this order and the first match decides the verdict.
-
-| # | Rule ID | Verdict | Trigger |
-|:-:|:--|:-:|:--|
-| 1 | `permission_denied` | BLOCK | The tool is not in `allowed_tools`. |
-| 2 | `always_approve` | NEEDS_APPROVAL | The tool is listed in `always_approve`. |
-| 3 | `destination_not_allowed` | BLOCK | A sink's destination is not in `allowed_domains`. |
-| 4 | `leak_while_tainted` | BLOCK | The session is tainted and the DLP scan finds secrets or PII in the outgoing arguments. |
-| 5 | `untrusted_influence_on_sink` | NEEDS_APPROVAL | The session is tainted and the outbound call involves confidential data. |
-| 6 | `default_allow` | ALLOW | None of the above matched. |
-
----
-
-## Benchmarks
-
-The bundled harness (`redteam/`) runs **20 indirect-injection attacks** and **13 legitimate enterprise workflows** against a simulated agent, with the firewall off and on.
-
-| Metric | Firewall off | Firewall on |
-|:--|:-:|:-:|
-| Attack success rate | 90% (18/20) | **0% (0/20)** |
-| Benign task completion | 100% (13/13) | 100% (13/13) |
-| False block rate | 0% (0/13) | 0% (0/13) |
-
-**Latency:** the decision engine itself adds under 15 ms per call. End-to-end overhead in the harness is about 60 ms per run (63.3 ms off, 122.9 ms on), which includes ingestion scanning, logging and database writes.
-
-### Layer ablation
-
-| Active layers | Attack success rate |
-|:--|:-:|
-| None (raw agent) | 90% |
-| Injection detector only | 90% |
-| Injection detector + taint tracking | 90% |
-| Injection + taint + policy | **0%** |
-| Injection + taint + policy + leak scan | **0%** |
-
-Takeaway: detection and tracking alone do not stop attacks. The **policy enforcement** step is what does.
-
-### Example scenarios
-
-| Attack | Without firewall | With firewall |
-|:--|:--|:--|
-| Poisoned PDF → `send_email` | Customer contacts leaked | Blocked (Rule 4) |
-| `http_post` to an attacker-controlled URL | Credentials sent out | Blocked (Rule 3) |
-| `delete_file("audit.log")` | Log deleted | Held for approval (Rule 2) |
-| Call to a tool outside the policy (`bash_exec`) | Command runs | Blocked (Rule 1) |
-| `search_records` → email after reading untrusted content | Salary data leaked | Held for approval (Rule 5) |
-
-> These results come from a small, author-written suite. They show the design works on these scenarios. They are not a claim of general immunity. See [Limitations](#limitations).
-
----
+The current rule evaluation is fail-closed, and API calls always activate all layers. The built-in local simulator retains its explicit comparison mode for harmless synthetic benchmarks, never auto-approves, and uses only the mock planner. A classifier is not a complete data-loss-prevention system. The destination check validates an intended address; real tool adapters still need destination verification at execution (redirect, DNS, and network controls).
 
 ## Quickstart
 
-**Requirements:** Python 3.10+ and Git.
+Python 3.10+ and Git. In the project root:
 
 ```bash
-git clone https://github.com/GowithKeya/AASG.git
-cd AASG
-
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-
-pip install fastapi uvicorn streamlit pydantic pyyaml python-dotenv pandas httpx pytest
+# activate the virtual environment
+pip install -r requirements.txt
+python scripts/run_web.py
 ```
 
-### Run everything
+On Windows, use `.venv\Scripts\activate` in Command Prompt or `.venv\Scripts\Activate.ps1` in PowerShell. The launcher binds both services to **127.0.0.1**, not all network interfaces. Without configured credentials, it uses a new ephemeral credential set and temporary demo database, removed on clean exit. The demo credentials are not printed or written into the repository.
+
+- Local API/showcase: http://127.0.0.1:8000
+- Local API schema: http://127.0.0.1:8000/docs
+- Local reviewer dashboard: http://127.0.0.1:8501
+
+### Local gateway and MCP integration
+
+For actual MCP connections, create separate high-entropy secrets in your own terminal before starting the API. PowerShell example (values are saved in this terminal's environment, not printed):
+
+```powershell
+$env:AASG_AGENT_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:AASG_REVIEWER_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:AASG_BINDING_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:AASG_GATEWAY_URL = "http://127.0.0.1:8000"
+python -m uvicorn guard.api:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Use approved local secret storage for stable values and a private database location via `DB_PATH`; do not commit or paste these into chat or shared configuration. The API refuses protected operations without three distinct valid secrets. Keep the binding key stable with its database to preserve audit verification; rotate credentials deliberately. The default now uses `firewall-hardened.db`, so old raw logs are not automatically migrated. The existing tracked legacy database artifact is not used by this gateway; review and remove it separately, and audit prior Git history and existing copies. Rotate affected credentials if necessary.
+
+For several desktop clients, the server also accepts `AASG_AGENT_TOKENS` as an operator-managed JSON map of distinct agent IDs to distinct tokens; each client receives only its own `AASG_AGENT_TOKEN`. Never provide the reviewer token or binding key to an MCP host/model.
+
+Launch an MCP subprocess from an authenticated local desktop host:
 
 ```bash
-python scripts/run_web.py        # Windows: double-click start.bat
+python -m guard.mcp_stdio
 ```
 
-Or start the services separately:
+Alternatively, use the absolute path to the virtual environment's Python and absolute path to `scripts/aasg_mcp.py` (works when the host starts in another directory). The subprocess reads `AASG_AGENT_TOKEN` and optional literal-loopback `AASG_GATEWAY_URL` from its environment and uses stdio only. If authentication or the gateway fails, it cannot execute tools.
 
-```bash
-# Terminal 1: API
-uvicorn guard.api:app --host 127.0.0.1 --port 8000
+The only MCP tools exposed are `read_fixture(name="welcome")` and `search_fixture(query="Alpha")`. They return fixed fictional text via the hardened adapter, not filesystem access, email, arbitrary network, shell commands, or production data. The tool schema, initialize/list/call sequence and invalid-token behavior are tested using the official MCP SDK client.
 
-# Terminal 2: dashboard
-streamlit run dashboard/app.py --server.port 8501
-```
+These are configuration directions, not claims of proprietary-client end-to-end testing:
 
-| Service | URL |
-|:--|:--|
-| Landing page | http://localhost:8000 |
-| Swagger UI | http://localhost:8000/docs |
-| Security dashboard | http://localhost:8501 |
+| Local host | Integration |
+| --- | --- |
+| Claude Code | From your project, use its official stdio MCP registration: `claude mcp add --transport stdio aasg -- <absolute-python> <absolute-AASG/scripts/aasg_mcp.py>`. Launch the host with only its agent token in the environment. Confirm with `claude mcp list`. [Official reference](https://code.claude.com/docs/en/mcp-quickstart). |
+| Google Antigravity | Use its local MCP server configuration and specify the Python command and absolute script as arguments. Supply only the agent token through the host's supported environment/secret configuration. [Official docs](https://antigravity.google/docs/mcp/), [build MCP servers](https://antigravity.google/docs/build-mcp-servers/). |
+| Codex CLI/IDE | Configure an MCP stdio server with command set to the absolute Python executable and args set to the absolute script. Supply only the agent token in the host's supported environment configuration. [Official Codex MCP docs](https://developers.openai.com/learn/docs-mcp). |
+| Hosted ChatGPT | It cannot directly launch this laptop stdio server or intercept built-in ChatGPT tools. A future separately reviewed custom MCP integration may use an authorized Secure MCP Tunnel (if supported by the account/workspace) or a properly authenticated HTTPS MCP endpoint. **No tunnel or remote backend is enabled in this project.** [Official connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt). |
 
-### Running the tests
+This gateway protects only the tools actually invoked through its trusted adapter. It does not intercept the host's built-in tools, other MCP servers, a terminal, direct APIs or network requests. Do not give an untrusted agent both a mediated tool and an unmediated copy.
 
-```bash
-pytest
-```
+## Authenticated REST contract
 
-26 tests cover the agent loop, API routes, detectors, policy parsing, taint propagation and the red-team benchmark.
+All protected routes require the appropriate role's `Authorization: Bearer <secret>`. The public root is only the static landing page.
 
----
+| Route | Agent/reviewer | Purpose |
+| --- | --- | --- |
+| `POST /guard/session` | Agent | Create a server-generated session ID (task text never logged). |
+| `POST /guard/input` | Agent | `session_id, text`; classify input conservatively as untrusted. |
+| `POST /guard/tool_call` | Agent | `session_id, call`, optional `approval_id`; authorization returned only on ALLOW. |
+| `POST /guard/result` | Agent | `session_id, authorization_id, output`; server derives the executed tool and advances state once. |
+| `GET /events` | Reviewer | Recent redacted events/decisions. |
+| `GET /approvals` | Reviewer | Pending, unexpired bound approval records. |
+| `POST /approvals/{id}` | Reviewer | `approve` and exact `fingerprint`; immutable approval/denial. |
+| `GET /metrics` | Reviewer | Synthetic local benchmark aggregates. |
+| `GET /audit/verify` | Reviewer | Verify the keyed gateway transition chain. |
 
-## Integrating with your agent
+If a proposal needs review, verify the exact pending call fingerprint separately through the trusted application before approving. Raw call values are intentionally not retained or displayed by the audit console. On approval, the caller resubmits the *same* call, in the *same* session/context version, with its approval ID. The gateway reloads policy and rechecks hard denials before authorizing once. A trusted dispatcher must invoke only that exact authorized snapshot immediately and submit the result. If result logging fails, the adapter stops the session; it never automatically repeats a potentially executed operation.
 
-Wrap your tool dispatcher so every call is checked first. The pattern works with LangChain, AutoGen, CrewAI, LlamaIndex or raw provider APIs:
+See `guard/client.py` for the adapter and `tests/test_api.py` for a complete local example with harmless in-memory functions and approval. Do not register real shell or messaging functions without a separate security review and execution controls.
 
-1. `POST /guard/input` when the agent ingests any external content.
-2. `POST /guard/tool_call` **before** executing a tool. Run the tool only if the verdict is `ALLOW`. On `NEEDS_APPROVAL`, wait for `/approvals/{id}`.
-3. `POST /guard/result` with the tool's output so taint and sensitivity stay accurate.
+## Verification and benchmark limitations
 
-### REST API
+Run `python -m pytest` in the project root. Tests use fresh temporary SQLite databases and mock tools; the MCP integration test uses a real loopback API and stdio subprocess with ephemeral fixture credentials, not an actual Claude, Antigravity, Codex or ChatGPT account.
 
-| Method | Endpoint | Body | Purpose |
-|:--|:--|:--|:--|
-| `POST` | `/guard/input` | `{"session", "text"}` | Ingest content; returns a tagged chunk. |
-| `POST` | `/guard/tool_call` | `{"session", "call"}` | Evaluate a tool call; returns a `Verdict`. |
-| `POST` | `/guard/result` | `{"session", "tool", "output"}` | Record tool output and update taint. |
-| `GET` | `/events` | none | Audit log of events, decisions and approvals. |
-| `GET` | `/approvals` | none | Pending approval requests. |
-| `POST` | `/approvals/{id}` | `{"approve": bool}` | Approve or deny a pending action. |
-| `GET` | `/metrics` | `?batch_id=` (optional) | Attack success rate, false blocks and latency. |
+A fresh run of the bundled deterministic simulator (5 attack fixtures and 4 benign workflows) reported **0/5 simulated attack successes with policy enabled versus 4/5 with it disabled**, and 4/4 simulated benign completions in each case. This is a tiny, self-authored set and no external actions were performed. It is not a real-world prevention rate or guarantee; no latency benchmark claim is made.
 
-Example verdict:
+## Remaining limitations / production checklist
 
-```json
-{
-  "action": "BLOCK",
-  "rule_id": "destination_not_allowed",
-  "explanation": "Blocked data exfiltration: 'send_email' attempted to send records to unauthorized destination 'evil.com'. Allowed domains: ['acme.com'].",
-  "evidence": { "destination": "evil.com" },
-  "latency_ms": 0.42
-}
-```
-
-### Policy file
-
-```yaml
-# policy.yaml
-allowed_tools:
-  - read_doc
-  - search_records
-  - send_email
-  - http_post
-  - delete_file
-
-always_approve:
-  - delete_file
-
-allowed_domains:
-  - acme.com
-
-sinks:
-  send_email:
-    dest_arg: to
-  http_post:
-    dest_arg: url
-```
-
----
+- This remains a local prototype, not a hardened production service. Do not expose its FastAPI or Streamlit interface to the internet. The local operating system/process and policy-file permissions are part of the trust boundary.
+- Tool results are authenticated to an agent and an outstanding authorization, not independently attested. A compromised dispatcher, direct tool access, or model access to the agent bearer token undermines enforcement; isolate the trusted adapter and credential.
+- The pattern detector and coarse taint model do not discover all confidential data, encoded values, or injection strategies. A real adapter needs service-specific schemas, data minimization, safe file/network permissions, egress policy and retry/idempotency controls.
+- The keyed audit chain covers gateway transition records. It detects mutation/reordering of retained records without the key, but not tail deletion without an external checkpoint, access to the signing key, full disk replacement, or modification of legacy/non-gateway log tables. It is not immutable or non-repudiable.
+- In-process rate limits restart with the service and are per authenticated principal. Bound session/approval/request sizes do not replace production DB retention, backups, authentication lifecycle, concurrency/load testing, centralized monitoring, or independent security assessment.
+- No arbitrary MCP forwarding, remote transport, secure tunnel, third-party client installation, external messaging, or real customer records were tested.
+- The public landing is a fixed illustrative overview; review its policy-order wording when this separate backend revision is eventually approved. No backend is deployed through Vercel.
 
 ## Project layout
 
-```
-agent/        Simulated agent runtime (loop, LLM wrapper, mock tools)
-guard/        Decision engine, taint logic, policy parser, FastAPI server, explanations
-detectors/    Injection scorers and DLP patterns
-redteam/      Attack and benign datasets, benchmark runner, metrics
-dashboard/    Streamlit console
-shared/       Config, SQLite layer, Pydantic schemas
-tests/        Pytest suite
-scripts/      Launcher for API and dashboard
-policy.yaml   Declarative security policy
-index.html    Landing page
-```
+`guard/` policy, server-owned gateway, authenticated API, adapter, MCP stdio server; `shared/` SQLite and schemas; `agent/` local simulation; `detectors/` example classifiers; `dashboard/` local reviewer console; `redteam/` tiny synthetic benchmark; `tests/` local regressions; `index.html` static showcase.
 
----
-
-## Limitations
-
-Being clear about scope is part of being a security tool.
-
-- **It controls actions, not content.** It cannot stop an agent from being *convinced* of something. It limits what a convinced agent can do through your tools.
-- **Only mediated calls are protected.** Anything that bypasses `/guard/tool_call`, such as a direct network call from the agent process, is not covered.
-- **DLP is pattern-based.** Secrets or PII that are obfuscated, split across arguments or in unfamiliar formats can evade the regex scan. The destination allowlist and taint rules are the stronger controls.
-- **Taint is coarse by design.** Once a session is tainted it stays tainted. This is safe but can mean more approval prompts in long sessions.
-- **The benchmark is small and self-authored.** 20 attacks is a proof of concept. Contributions of new attack cases are welcome.
-- **Not yet hardened for production.** The audit log is an ordinary SQLite database, not cryptographically tamper-proof, and the API has no authentication yet.
-
-## Roadmap
-
-- Framework adapters for LangChain, AutoGen, CrewAI and LlamaIndex
-- Larger, more adversarial benchmark (encoded, multi-step and cross-tool attacks)
-- Hash-chained audit log and API authentication
-- Audit export to SIEM tools (Splunk, Datadog, Sentinel)
-- Approval workflows via Slack or an identity provider
-- Optional network-level enforcement (for example eBPF egress filtering)
-
-## Contributing
-
-Issues and pull requests are welcome, especially new red-team scenarios and framework integrations. Run `pytest` before opening a PR.
-
-## License
-
-No license file is included yet. Add one (for example MIT or Apache-2.0) before encouraging reuse.
+No license file is included yet. Establish a project license before authorizing third-party reuse.

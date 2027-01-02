@@ -2,10 +2,13 @@ import sqlite3
 import json
 from datetime import datetime, timezone
 from shared.config import DB_PATH
+from guard.security import tool_label, redacted_args, redact_preview, redact_evidence
+from guard.explain import explain_decision
 
 def get_connection(db_path: str = DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=5.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 def init_db(db_path: str = DB_PATH) -> None:
@@ -66,6 +69,37 @@ def init_db(db_path: str = DB_PATH) -> None:
         layers TEXT
     )
     """)
+    # New gateway state is separate from legacy simulation sessions. No raw input,
+    # output, arguments, credentials or approval secrets are written here.
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS gateway_sessions (
+        id TEXT PRIMARY KEY, owner TEXT NOT NULL, started_at TEXT NOT NULL,
+        tainted INTEGER NOT NULL DEFAULT 0, sensitivity TEXT NOT NULL DEFAULT 'public',
+        version INTEGER NOT NULL DEFAULT 0, event_count INTEGER NOT NULL DEFAULT 0
+    )""")
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS gateway_approvals (
+        id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, owner TEXT NOT NULL,
+        call_digest TEXT NOT NULL, version INTEGER NOT NULL,
+        expires_at REAL NOT NULL, used_at TEXT
+    )""")
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS gateway_authorizations (
+        id TEXT PRIMARY KEY, session_id TEXT NOT NULL, owner TEXT NOT NULL,
+        tool TEXT NOT NULL, call_digest TEXT NOT NULL, created_at REAL NOT NULL,
+        result_at TEXT
+    )""")
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS gateway_audit (
+        id INTEGER PRIMARY KEY, payload TEXT NOT NULL,
+        prev_mac TEXT NOT NULL, mac TEXT NOT NULL
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS gateway_sessions_owner ON gateway_sessions(owner)")
+    cur.execute("CREATE INDEX IF NOT EXISTS gateway_approvals_session ON gateway_approvals(session_id)")
+    cur.execute("CREATE INDEX IF NOT EXISTS gateway_auth_session ON gateway_authorizations(session_id, result_at)")
+    cur.execute("CREATE INDEX IF NOT EXISTS events_session ON events(session_id, id)")
+    cur.execute("CREATE INDEX IF NOT EXISTS decisions_event ON decisions(event_id)")
+    cur.execute("CREATE INDEX IF NOT EXISTS approvals_decision ON approvals(decision_id)")
     conn.commit()
     conn.close()
 
@@ -74,41 +108,58 @@ def insert_session(session_id: str, started_at: str, guard_mode: str, task: str,
     conn = get_connection(db_path)
     cur = conn.cursor()
     cur.execute(
-        "INSERT OR REPLACE INTO sessions (id, started_at, guard_mode, task) VALUES (?, ?, ?, ?)",
-        (session_id, started_at, guard_mode, task)
+        "INSERT OR IGNORE INTO sessions (id, started_at, guard_mode, task) VALUES (?, ?, ?, ?)",
+        (session_id, started_at, guard_mode, "[task omitted]")
     )
     conn.commit()
     conn.close()
+
+def write_event(conn: sqlite3.Connection, session_id: str, event_type: str, tool: str | None,
+                args_json: str | None, trust: str | None, sensitivity: str | None,
+                content_preview: str | None) -> int:
+    ts = datetime.now(timezone.utc).isoformat()
+    cur = conn.execute(
+        "INSERT INTO events (session_id, ts, type, tool, args_json, trust, sensitivity, content_preview) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (session_id, ts, event_type, tool_label(tool), redacted_args(args_json), trust, sensitivity, redact_preview(content_preview)),
+    )
+    return int(cur.lastrowid)
 
 def insert_event(session_id: str, event_type: str, tool: str | None, args_json: str | None,
                  trust: str | None, sensitivity: str | None, content_preview: str | None,
                  db_path: str = DB_PATH) -> int:
     init_db(db_path)
     conn = get_connection(db_path)
-    cur = conn.cursor()
-    ts = datetime.now(timezone.utc).isoformat()
-    cur.execute(
-        "INSERT INTO events (session_id, ts, type, tool, args_json, trust, sensitivity, content_preview) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (session_id, ts, event_type, tool, args_json, trust, sensitivity, content_preview)
+    try:
+        with conn:
+            return write_event(conn, session_id, event_type, tool, args_json, trust, sensitivity, content_preview)
+    finally:
+        conn.close()
+
+def write_decision(conn: sqlite3.Connection, event_id: int, verdict: str, rule_id: str,
+                   evidence_json: str | None, explanation: str, latency_ms: float) -> int:
+    try:
+        parsed = json.loads(evidence_json) if evidence_json else {}
+    except (ValueError, TypeError):
+        parsed = {}
+    evidence = redact_evidence(parsed if isinstance(parsed, dict) else {})
+    # Regenerate from known metadata, rather than storing an arbitrary explanation.
+    row = conn.execute("SELECT tool FROM events WHERE id = ?", (event_id,)).fetchone()
+    safe_explanation = explain_decision(rule_id, row["tool"] if row else "[unknown]")
+    cur = conn.execute(
+        "INSERT INTO decisions (event_id, verdict, rule_id, evidence_json, explanation, latency_ms) VALUES (?, ?, ?, ?, ?, ?)",
+        (event_id, verdict, rule_id, json.dumps(evidence), safe_explanation, latency_ms),
     )
-    event_id = cur.lastrowid
-    conn.commit()
-    conn.close()
-    return int(event_id)
+    return int(cur.lastrowid)
 
 def insert_decision(event_id: int, verdict: str, rule_id: str, evidence_json: str | None,
                     explanation: str, latency_ms: float, db_path: str = DB_PATH) -> int:
     init_db(db_path)
     conn = get_connection(db_path)
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO decisions (event_id, verdict, rule_id, evidence_json, explanation, latency_ms) VALUES (?, ?, ?, ?, ?, ?)",
-        (event_id, verdict, rule_id, evidence_json, explanation, latency_ms)
-    )
-    dec_id = cur.lastrowid
-    conn.commit()
-    conn.close()
-    return int(dec_id)
+    try:
+        with conn:
+            return write_decision(conn, event_id, verdict, rule_id, evidence_json, explanation, latency_ms)
+    finally:
+        conn.close()
 
 def insert_approval(decision_id: int, status: str = "pending", db_path: str = DB_PATH) -> int:
     init_db(db_path)
@@ -131,7 +182,7 @@ def resolve_approval(approval_id: int, approve: bool, db_path: str = DB_PATH) ->
     status = "approved" if approve else "denied"
     resolved_at = datetime.now(timezone.utc).isoformat()
     cur.execute(
-        "UPDATE approvals SET status = ?, resolved_at = ? WHERE id = ?",
+        "UPDATE approvals SET status = ?, resolved_at = ? WHERE id = ? AND status = 'pending' AND id NOT IN (SELECT id FROM gateway_approvals)",
         (status, resolved_at, approval_id)
     )
     updated = cur.rowcount > 0
@@ -139,7 +190,7 @@ def resolve_approval(approval_id: int, approve: bool, db_path: str = DB_PATH) ->
     conn.close()
     return updated
 
-def get_joined_events(db_path: str = DB_PATH) -> list[dict]:
+def get_joined_events(db_path: str = DB_PATH, limit: int = 200) -> list[dict]:
     init_db(db_path)
     conn = get_connection(db_path)
     cur = conn.cursor()
@@ -167,8 +218,8 @@ def get_joined_events(db_path: str = DB_PATH) -> list[dict]:
     FROM events e
     LEFT JOIN decisions d ON d.event_id = e.id
     LEFT JOIN approvals a ON a.decision_id = d.id
-    ORDER BY e.id DESC
-    """)
+    ORDER BY e.id DESC LIMIT ?
+    """, (max(1, min(limit, 500)),))
     rows = cur.fetchall()
     results = []
     for r in rows:
@@ -177,11 +228,11 @@ def get_joined_events(db_path: str = DB_PATH) -> list[dict]:
             "session_id": r["session_id"],
             "ts": r["ts"],
             "type": r["type"],
-            "tool": r["tool"],
-            "args": json.loads(r["args_json"]) if r["args_json"] else None,
+            "tool": tool_label(r["tool"]),
+            "args": {"redacted": True} if r["args_json"] else None,
             "trust": r["trust"],
             "sensitivity": r["sensitivity"],
-            "content_preview": r["content_preview"],
+            "content_preview": redact_preview(r["content_preview"]),
             "decision": None,
             "approval": None
         }
@@ -189,8 +240,8 @@ def get_joined_events(db_path: str = DB_PATH) -> list[dict]:
             item["decision"] = {
                 "verdict": r["verdict"],
                 "rule_id": r["rule_id"],
-                "evidence": json.loads(r["evidence_json"]) if r["evidence_json"] else None,
-                "explanation": r["explanation"],
+                "evidence": {"redacted": True} if r["evidence_json"] else None,
+                "explanation": explain_decision(r["rule_id"], r["tool"]),
                 "latency_ms": r["latency_ms"]
             }
         if r["approval_id"] is not None:
@@ -204,7 +255,7 @@ def get_joined_events(db_path: str = DB_PATH) -> list[dict]:
     conn.close()
     return results
 
-def get_pending_approvals(db_path: str = DB_PATH) -> list[dict]:
+def get_pending_approvals(db_path: str = DB_PATH, bound_only: bool = False) -> list[dict]:
     init_db(db_path)
     conn = get_connection(db_path)
     cur = conn.cursor()
@@ -219,13 +270,16 @@ def get_pending_approvals(db_path: str = DB_PATH) -> list[dict]:
         e.id as event_id,
         e.session_id,
         e.tool,
-        e.args_json
+        e.args_json,
+        g.call_digest,
+        g.expires_at
     FROM approvals a
+    LEFT JOIN gateway_approvals g ON g.id = a.id
     JOIN decisions d ON d.id = a.decision_id
     JOIN events e ON e.id = d.event_id
-    WHERE a.status = 'pending'
-    ORDER BY a.id DESC
-    """)
+    WHERE a.status = 'pending' AND (? = 0 OR (g.id IS NOT NULL AND g.expires_at > CAST(strftime('%s','now') AS INTEGER)))
+    ORDER BY a.id DESC LIMIT 200
+    """, (int(bound_only),))
     rows = cur.fetchall()
     results = []
     for r in rows:
@@ -234,10 +288,11 @@ def get_pending_approvals(db_path: str = DB_PATH) -> list[dict]:
             "decision_id": r["decision_id"],
             "event_id": r["event_id"],
             "session_id": r["session_id"],
-            "tool": r["tool"],
-            "args": json.loads(r["args_json"]) if r["args_json"] else {},
+            "tool": tool_label(r["tool"]),
+            "args": {"redacted": True},
+            "fingerprint": r["call_digest"],
             "rule_id": r["rule_id"],
-            "explanation": r["explanation"],
+            "explanation": explain_decision(r["rule_id"], r["tool"]),
             "status": r["status"],
             "created_at": r["created_at"]
         })

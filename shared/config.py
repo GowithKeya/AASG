@@ -1,6 +1,6 @@
 import os
 
-DB_PATH = os.getenv("DB_PATH", "firewall.db")
+DB_PATH = os.getenv("DB_PATH", "firewall-hardened.db")
 POLICY_PATH = os.getenv("POLICY_PATH", "policy.yaml")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "mock")
 INJECTION_THRESHOLD = float(os.getenv("INJECTION_THRESHOLD", "0.7"))

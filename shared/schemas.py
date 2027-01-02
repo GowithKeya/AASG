@@ -1,5 +1,5 @@
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 Trust = Literal["trusted", "untrusted"]
 Sensitivity = Literal["public", "internal", "confidential"]
@@ -23,9 +23,10 @@ class Session(BaseModel):
     history: list[Chunk] = Field(default_factory=list)
 
 class ToolCall(BaseModel):
-    tool: str
-    args: dict[str, Any]
-    call_id: str | None = None
+    model_config = ConfigDict(extra="forbid", strict=True)
+    tool: str = Field(min_length=1, max_length=64)
+    args: dict[str, Any] = Field(max_length=16)
+    call_id: str | None = Field(default=None, max_length=64)
 
 class Verdict(BaseModel):
     action: str
@@ -33,6 +34,9 @@ class Verdict(BaseModel):
     explanation: str
     evidence: dict[str, Any] = Field(default_factory=dict)
     latency_ms: float = 0.0
+    approval_id: int | None = None
+    authorization_id: str | None = None
+    approval_fingerprint: str | None = None
 
 class LeakResult(BaseModel):
     found: bool
