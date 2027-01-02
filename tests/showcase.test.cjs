@@ -27,7 +27,7 @@ function page(hostname){
 }
 test('six actual rule IDs retain ordered verdicts and exactly one pressed state',()=>{
  const p=page('aasg-agent-firewall.vercel.app');
- const expected=[['permission_denied','BLOCK','block'],['always_approve','NEEDS_APPROVAL','approval'],['destination_not_allowed','BLOCK','block'],['leak_while_tainted','BLOCK','block'],['untrusted_influence_on_sink','NEEDS_APPROVAL','approval'],['default_allow','ALLOW','allow']];
+ const expected=[['permission_denied','BLOCK','block'],['destination_not_allowed','BLOCK','block'],['leak_while_tainted','BLOCK','block'],['always_approve','NEEDS_APPROVAL','approval'],['untrusted_influence_on_sink','NEEDS_APPROVAL','approval'],['default_allow','ALLOW','allow']];
  assert.equal(p.rules.length,6);
  p.rules.forEach((b,i)=>{b.click();assert.equal(p.byId.get('inspector-rule').textContent,expected[i][0]);assert.equal(p.byId.get('inspector-verdict').textContent,expected[i][1]);assert.equal(p.byId.get('inspector-verdict').dataset.state,expected[i][2]);assert.equal(p.rules.filter(x=>x.pressed).length,1)})
 });

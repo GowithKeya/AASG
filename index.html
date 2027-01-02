@@ -70,7 +70,7 @@ h1 span{color:var(--accent)}
 .mini:hover{background:var(--layer);border-color:var(--line)}
 .mini[aria-pressed=true]{background:#25223a;border-color:#5c4c8d;box-shadow:inset 2px 0 0 var(--accent)}
 .verdict-dot{height:7px;width:7px;border-radius:50%;background:var(--block);flex-shrink:0}
-.mini[data-preview="2"] .verdict-dot{background:var(--review)}
+.mini[data-preview="4"] .verdict-dot{background:var(--review)}
 .mini[data-preview="6"] .verdict-dot{background:var(--allow)}
 .mini strong{font:650 12px var(--mono);display:block}
 .mini small{font-size:11px;color:var(--muted);line-height:1.4;display:block;margin-top:3px}
@@ -198,7 +198,7 @@ h1 span{color:var(--accent)}
 <div class="workpane workrail"><div class="small-label">Select a sample</div>
 <div class="sample-list" role="group" aria-label="Illustrative decisions">
 <button type="button" class="mini" data-preview="1" aria-label="Block" aria-pressed="true"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Block</strong><small>Tool not allowed</small></span></button>
-<button type="button" class="mini" data-preview="2" aria-label="Review" aria-pressed="false"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Review</strong><small>Approval gate</small></span></button>
+<button type="button" class="mini" data-preview="4" aria-label="Review" aria-pressed="false"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Review</strong><small>Approval gate</small></span></button>
 <button type="button" class="mini" data-preview="6" aria-label="Allow" aria-pressed="false"><span class="verdict-dot" aria-hidden="true"></span><span><strong>Allow</strong><small>No restrictive match</small></span></button>
 </div><p class="rail-note">Choose a decision to inspect its actual illustrative policy condition. Each example is fixed, local data.</p>
 </div>
@@ -244,13 +244,13 @@ h1 span{color:var(--accent)}
 </div></section>
 <section id="architecture" class="section"><div class="wrap">
 <div class="section-kicker eyebrow">03 / Policy inspector</div>
-<div class="section-head"><h2>Six rules.<br>Ordered precedence.</h2><p>Choose a rule to inspect an illustrative decision. The first applicable rule determines the outcome.</p></div>
+<div class="section-head"><h2>Six rules.<br>Ordered precedence.</h2><p>Choose a representative rule to inspect an illustrative decision. Hard denials, including invalid arguments and external leaks, precede human approval.</p></div>
 <div class="rule-layout"><div class="rule-head" aria-hidden="true"><span>Rule</span><span>Condition</span><span>Policy meaning</span><span>Outcome</span></div>
 <div class="rule-list" role="group" aria-label="Policy inspector rules">
 <button type="button" class="rule" data-rule="1" aria-pressed="true"><span class="number">01</span><strong>Tool not allowed</strong><small>Proposed tool is outside the configured allowlist.</small><span class="pill">BLOCK</span></button>
-<button type="button" class="rule" data-rule="2" aria-pressed="false"><span class="number">02</span><strong>Always require approval</strong><small>Designated tools are routed to an operator for review.</small><span class="pill approval">REVIEW</span></button>
-<button type="button" class="rule" data-rule="3" aria-pressed="false"><span class="number">03</span><strong>Destination not allowed</strong><small>Outbound destination is outside the configured policy.</small><span class="pill">BLOCK</span></button>
-<button type="button" class="rule" data-rule="4" aria-pressed="false"><span class="number">04</span><strong>Leak while tainted</strong><small>Sensitive-pattern check matches an outbound argument in a tainted session.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="2" aria-pressed="false"><span class="number">02</span><strong>Destination not allowed</strong><small>Outbound destination is outside the configured policy.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="3" aria-pressed="false"><span class="number">03</span><strong>Leak while tainted</strong><small>Sensitive-pattern check matches an outbound argument in a tainted session.</small><span class="pill">BLOCK</span></button>
+<button type="button" class="rule" data-rule="4" aria-pressed="false"><span class="number">04</span><strong>Always require approval</strong><small>Designated tools are routed to an operator for review.</small><span class="pill approval">REVIEW</span></button>
 <button type="button" class="rule" data-rule="5" aria-pressed="false"><span class="number">05</span><strong>Untrusted influence</strong><small>A tainted session with confidential context proposes an outbound action.</small><span class="pill approval">REVIEW</span></button>
 <button type="button" class="rule" data-rule="6" aria-pressed="false"><span class="number">06</span><strong>No restrictive rule matched</strong><small>The request satisfies evaluated policy conditions.</small><span class="pill allow">ALLOW</span></button>
 </div>
@@ -270,9 +270,9 @@ h1 span{color:var(--accent)}
 if(["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname)){document.querySelectorAll("[data-local-action]").forEach(a=>{const docs=a.dataset.localAction==="docs";a.href=docs?"/docs":"http://localhost:8501";a.textContent=docs?"Local API docs":"Open local console →";a.target="_blank";a.rel="noopener";});}
 const examples={
 1:{title:'Tool not allowed',context:'Tool proposal',test:'Outside configured allowlist',rule:'permission_denied',verdict:'BLOCK',state:'block',check:'Tool allowlist',result:'Not executed',explanation:'The proposed tool is outside the configured allowlist. The gateway returns a block outcome.'},
-2:{title:'Always require approval',context:'Designated action',test:'Tool configured for review',rule:'always_approve',verdict:'NEEDS_APPROVAL',state:'approval',check:'Approval gate',result:'Review required',explanation:'The proposed tool is listed as requiring approval. The gateway pauses the action for human review.'},
-3:{title:'Destination not allowed',context:'Outbound destination',test:'Outside domain policy',rule:'destination_not_allowed',verdict:'BLOCK',state:'block',explanation:'The destination does not meet the configured allowlist, so the proposed outbound action is blocked.'},
-4:{title:'Leak while tainted',context:'Tainted session + sensitive pattern',test:'Configured sensitive pattern matched',rule:'leak_while_tainted',verdict:'BLOCK',state:'block',explanation:'A proposed outbound action in a tainted session matches a configured sensitive-data pattern. The policy blocks it.'},
+4:{title:'Always require approval',context:'Designated action',test:'Tool configured for review',rule:'always_approve',verdict:'NEEDS_APPROVAL',state:'approval',check:'Approval gate',result:'Review required',explanation:'The proposed tool is listed as requiring approval. The gateway pauses the action for human review.'},
+2:{title:'Destination not allowed',context:'Outbound destination',test:'Outside domain policy',rule:'destination_not_allowed',verdict:'BLOCK',state:'block',explanation:'The destination does not meet the configured allowlist, so the proposed outbound action is blocked.'},
+3:{title:'Leak while tainted',context:'Tainted session + sensitive pattern',test:'Configured sensitive pattern matched',rule:'leak_while_tainted',verdict:'BLOCK',state:'block',explanation:'A proposed outbound action in a tainted session matches a configured sensitive-data pattern. The policy blocks it.'},
 5:{title:'Untrusted influence',context:'Tainted session + confidential context',test:'Outbound action from tainted session',rule:'untrusted_influence_on_sink',verdict:'NEEDS_APPROVAL',state:'approval',explanation:'The tainted session has observed confidential data. An outbound action is routed to human review.'},
 6:{title:'No restrictive rule matched',context:'Permitted tool proposal',test:'No restrictive condition matched',rule:'default_allow',verdict:'ALLOW',state:'allow',check:'Policy evaluation',result:'Policy permits',explanation:'No preceding restrictive condition matched. The configured policy permits the action; this is not a universal safety guarantee.'}
 };

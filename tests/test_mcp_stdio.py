@@ -25,7 +25,7 @@ def test_real_stdio_fixture_through_authenticated_gateway(tmp_path):
          "DB_PATH":str(tmp_path/"gateway.db"),"LLM_PROVIDER":"mock","AASG_AGENT_TOKEN":agent,
          "AASG_REVIEWER_TOKEN":reviewer,"AASG_BINDING_KEY":key}
     # Preserve required Windows environment for a subprocess when run by the owner.
-    for name in ("SystemRoot","SYSTEMROOT","WINDIR","TEMP","TMP","HOME","USERPROFILE"):
+    for name in ("SystemRoot","SYSTEMROOT","WINDIR","TEMP","TMP","HOME","USERPROFILE","APPDATA","LOCALAPPDATA"):
         if os.environ.get(name):
             env[name]=os.environ[name]
     proc=subprocess.Popen([sys.executable,"-m","uvicorn","guard.api:app","--host","127.0.0.1",
